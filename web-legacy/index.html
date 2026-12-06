@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>微动开关 · 无线接收</title>
+<style>
+  :root {
+    --bg: #f6f4ee;
+    --panel: #fffdf8;
+    --ink: #2d2a25;
+    --muted: #7b756a;
+    --line: #e4ded1;
+    --accent: #4f6f52;
+    --down: #b4472f;
+    --up: #6b7f8c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    padding: 32px 16px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .02em; }
+  .sub { color: var(--muted); margin: 0 0 24px; font-size: 13px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  label { font-size: 13px; color: var(--muted); }
+  input[type=text] {
+    flex: 1; min-width: 220px;
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 8px 10px; font: 14px/1.4 ui-monospace, Consolas, monospace;
+    background: #fff; color: var(--ink);
+  }
+  button {
+    border: 1px solid var(--line); border-radius: 6px;
+    background: #fff; color: var(--ink);
+    padding: 8px 14px; cursor: pointer; font-size: 14px;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .status { margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; background: #bbb; }
+  .dot.online { background: #4f8a5b; }
+  .dot.connecting, .dot.retry { background: #c99b3f; }
+  .dot.error, .dot.timeout { background: #b4472f; }
+  .envinfo { margin-top:8px; font-size:11px; color:#a09888; font-family:ui-monospace,Consolas,monospace; word-break:break-all; }
+  .state {
+    font-size: 30px; font-weight: 700; letter-spacing: .04em;
+    color: var(--up); margin: 8px 0 2px;
+  }
+  .state.down { color: var(--down); }
+  .stats { display: flex; gap: 28px; margin-top: 14px; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .log { list-style: none; padding: 0; margin: 12px 0 0; max-height: 300px; overflow: auto; }
+  .log li {
+    display: flex; gap: 12px; align-items: baseline;
+    border-top: 1px dashed var(--line); padding: 7px 0; font-size: 13px;
+  }
+  .log li:first-child { border-top: 0; }
+  .log time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tag { min-width: 42px; font-weight: 600; }
+  .tag.down { color: var(--down); }
+  .tag.up { color: var(--up); }
+  .tag.info { color: var(--muted); font-weight: 400; }
+  details { font-size: 13px; color: var(--muted); }
+  summary { cursor: pointer; color: var(--ink); }
+  code { background: #eeeae0; padding: 1px 5px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>微动开关 · 无线接收</h1>
+  <p class="sub">GOOUUU ESP32-S3-CAM V1.5 · 热点 BUTTON-S3CAM · 按下 / 松开实时上报</p>
+
+  <div class="card">
+    <div class="row">
+      <label for="url">WebSocket 地址</label>
+      <input id="url" type="text" value="ws://192.168.4.1:81" spellcheck="false">
+      <button id="connect" class="primary">连接</button>
+      <button id="disconnect" disabled>断开</button>
+    </div>
+    <div class="status"><span id="dot" class="dot"></span><span id="status">尚未连接</span></div>
+    <div id="envinfo" class="envinfo"></div>
+  </div>
+
+  <div class="card">
+    <div id="state" class="state">松开</div>
+    <div class="stats">
+      <div class="stat"><b id="count">0</b><span>按下次数</span></div>
+      <div class="stat"><b id="last">—</b><span>最近事件</span></div>
+      <div class="stat"><b id="since">—</b><span>首次事件</span></div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button id="selftest">自检 T</button>
+      <button id="reset">复位 R</button>
+      <button id="clear">清空日志</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>事件日志</strong>
+    <ul id="log" class="log"></ul>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>接线与现场提示</summary>
+      <p><code>GPIO14</code> 接微动开关一端，开关另一端接 <code>GND</code>。用板上内部上拉，不需要外接电阻。按下为低电平。</p>
+      <p>电脑先连接 WiFi 热点 <code>BUTTON-S3CAM</code>（无密码），再点上面的「连接」。Windows 提示「无法访问 Internet」属正常现象，不影响 WebSocket。</p>
+      <p>示场只接充电宝时没有串口；排障可用「自检 T」发一条模拟按下/松开，若日志出现事件即说明整条链路通畅。</p>
+    </details>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var DEFAULT_URL = 'ws://192.168.4.1:81';
+  var LINE_RE = /^P(\d{1,2})([DU])$/;
+
+  function ButtonAdapter(url) {
+    this.url = url;
+    this.ws = null;
+    this.buf = '';
+    this.lastSeen = 0;
+    this.heartbeatMs = 3000;
+    this.retry = 0;
+    this.maxRetry = 5;
+    this.manualClose = false;
+    this.hbTimer = null;
+    this.retryTimer = null;
+    this.onEvent = function () {};
+    this.onLine = function () {};
+    this.onStatus = function () {};
+  }
+
+  ButtonAdapter.prototype.isSupported = function () {
+    return typeof WebSocket !== 'undefined';
+  };
+
+  ButtonAdapter.prototype.connect = function () {
+    var self = this;
+    if (!this.isSupported()) {
+      this.onStatus('error', '浏览器不支持 WebSocket');
+      return Promise.resolve(false);
+    }
+    this.manualClose = false;
+    this.retry = 0;
+    clearTimeout(this.retryTimer);
+    return new Promise(function (resolve) {
+      var ws;
+      try { ws = new WebSocket(self.url); }
+      catch (e) { self.onStatus('error', '地址无效：' + e.message); resolve(false); return; }
+      self.ws = ws;
+      self.onStatus('connecting', '正在连接 ' + self.url);
+      ws.onopen = function () {
+        self.retry = 0;
+        self.buf = '';
+        self.lastSeen = Date.now();
+        self._startHeartbeat();
+        self.write('S\n');                       // 连接后请求重报，防止丢失 U 事件
+        self.onStatus('online', '已连接 · ' + self.url);
+        resolve(true);
+      };
+      ws.onmessage = function (e) { self._ingest(e); };
+      ws.onerror = function () {
+        var proto = (location.protocol || '').toLowerCase();
+        var hint = (proto === 'https:' || window.self !== window.top)
+          ? '当前页面运行在 https 或预览面板内，浏览器会拦截 ws:// 明文连接。请用系统浏览器（Chrome/Edge）直接打开本 HTML 文件（file://），不要在预览面板里点连接。'
+          : '请确认电脑已连上 BUTTON-S3CAM（IP 应为 192.168.4.x），且地址是 ws://192.168.4.1:81';
+        self.onStatus('error', '连接失败：' + hint);
+      };
+      ws.onclose = function () {
+        self._stopHeartbeat();
+        if (!self.manualClose) { self._scheduleReconnect(); resolve(false); }
+      };
+    });
+  };
+
+  ButtonAdapter.prototype.close = function () {
+    this.manualClose = true;
+    clearTimeout(this.retryTimer);
+    this._stopHeartbeat();
+    var ws = this.ws;
+    this.ws = null;
+    if (ws) {
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+      try { ws.close(); } catch (e) {}
+    }
+    this.onStatus('offline', '已断开');
+  };
+
+  ButtonAdapter.prototype.write = function (s) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(s);
+    else this.onStatus('error', '未连接，无法发送命令');
+  };
+
+  ButtonAdapter.prototype._ingest = function (e) {
+    if (typeof e.data !== 'string') return;
+    this.buf += e.data;
+    if (this.buf.length > 4096) this.buf = '';
+    this._drain();
+  };
+
+  ButtonAdapter.prototype._drain = function () {
+    var nl, line, m;
+    while ((nl = this.buf.indexOf('\n')) >= 0) {
+      line = this.buf.slice(0, nl).replace(/\r$/, '').trim();
+      this.buf = this.buf.slice(nl + 1);
+      if (!line) continue;
+      this.lastSeen = Date.now();
+      m = LINE_RE.exec(line);
+      if (m) this.onEvent({ t: m[2] === 'D' ? 'down' : 'up', id: Number(m[1]), ts: Date.now(), source: 'wireless' });
+      else this.onLine(line);
+    }
+  };
+
+  ButtonAdapter.prototype._startHeartbeat = function () {
+    var self = this;
+    this._stopHeartbeat();
+    this.hbTimer = setInterval(function () {
+      if (!self.ws || self.ws.readyState !== WebSocket.OPEN) return;
+      if (Date.now() - self.lastSeen > self.heartbeatMs) {
+        self.onStatus('timeout', '心跳超时，已释放状态并重连');
+        var ws = self.ws;
+        self.manualClose = true;
+        self.ws = null;
+        if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} }
+        self._stopHeartbeat();
+        self._scheduleReconnect();
+      }
+    }, 500);
+  };
+
+  ButtonAdapter.prototype._stopHeartbeat = function () {
+    if (this.hbTimer) { clearInterval(this.hbTimer); this.hbTimer = null; }
+  };
+
+  ButtonAdapter.prototype._scheduleReconnect = function () {
+    var self = this;
+    if (this.retry >= this.maxRetry) {
+      this.onStatus('error', '重连已达上限：请确认板子通电，并重新连接热点后刷新页面');
+      return;
+    }
+    var delays = [1000, 2000, 4000, 4000, 4000];
+    var d = delays[Math.min(this.retry, delays.length - 1)];
+    this.retry++;
+    this.onStatus('retry', (d / 1000) + ' 秒后重连');
+    this.retryTimer = setTimeout(function () { self.connect(); }, d);
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var adapter = new ButtonAdapter(DEFAULT_URL);
+  var count = 0, held = false, firstAt = null;
+
+  function stamp(ts) {
+    var d = new Date(ts);
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2);
+  }
+
+  function setStatus(kind, msg) {
+    $('dot').className = 'dot ' + kind;
+    $('status').textContent = msg;
+    $('connect').disabled = (kind === 'connecting' || kind === 'online');
+    $('disconnect').disabled = (kind === 'offline' || kind === 'connecting' || kind === 'retry');
+  }
+
+  function setHeld(v) {
+    held = v;
+    $('state').textContent = v ? '按下' : '松开';
+    $('state').className = 'state' + (v ? ' down' : '');
+  }
+
+  function addLog(text, kind, ts) {
+    var li = document.createElement('li');
+    var time = document.createElement('time');
+    var tag = document.createElement('span');
+    var msg = document.createElement('span');
+    time.textContent = stamp(ts || Date.now());
+    tag.className = 'tag ' + kind;
+    tag.textContent = kind === 'down' ? '按下' : kind === 'up' ? '松开' : '信息';
+    msg.textContent = text;
+    li.appendChild(time); li.appendChild(tag); li.appendChild(msg);
+    $('log').insertBefore(li, $('log').firstChild);
+    while ($('log').children.length > 60) $('log').removeChild($('log').lastChild);
+  }
+
+  adapter.onEvent = function (ev) {
+    if (ev.t === 'down') {
+      count++;
+      setHeld(true);
+      addLog('通道 ' + ev.id + ' 按下（第 ' + count + ' 次）', 'down', ev.ts);
+    } else {
+      setHeld(false);
+      addLog('通道 ' + ev.id + ' 松开', 'up', ev.ts);
+    }
+    if (firstAt === null) { firstAt = ev.ts; $('since').textContent = stamp(firstAt); }
+    $('count').textContent = count;
+    $('last').textContent = stamp(ev.ts);
+  };
+
+  adapter.onLine = function (line) {
+    if (line === 'HB' || line === 'WS READY') return;
+    if (line === 'SYNC') addLog('状态已同步', 'info');
+    else if (line === 'RESET OK') addLog('设备已复位', 'info');
+    else if (line.indexOf('SELFTEST') === 0) addLog(line, 'info');
+    else addLog(line, 'info');
+  };
+
+  adapter.onStatus = setStatus;
+
+  $('connect').onclick = function () {
+    var v = $('url').value.trim();
+    adapter.url = v || DEFAULT_URL;
+    adapter.connect();
+  };
+  $('disconnect').onclick = function () { adapter.close(); };
+  $('selftest').onclick = function () { adapter.write('T\n'); };
+  $('reset').onclick = function () { adapter.write('R\n'); };
+  $('clear').onclick = function () { $('log').innerHTML = ''; };
+
+  $('envinfo').textContent = '环境诊断: 协议=' + location.protocol
+    + ' · 主机=' + (location.host || '(本地文件)')
+    + ' · iframe=' + (window.self !== window.top)
+    + ' · WebSocket=' + (typeof WebSocket);
+
+  window.BUTTON_DEBUG = {
+    adapter: adapter,
+    write: function (s) { adapter.write(s); },
+    emit: function (t) {
+      adapter.onEvent({ t: t, id: 1, ts: Date.now(), source: 'debug' });
+    }
+  };
+}());
+</script>
+</body>
+</html>

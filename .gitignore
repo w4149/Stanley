@@ -1,0 +1,12 @@
+# 本地自动化浏览器缓存/会话数据，不属于项目源码
+.workbuddy/
+
+# Vercel 本地链接信息
+.vercel/
+
+# 构建产物（Vercel 会重新构建，无需入库）
+web/dist/
+
+# 系统杂项
+Thumbs.db
+.DS_Store

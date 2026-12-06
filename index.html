@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Pavlov · 时间巴甫洛夫 · 仿真原型 v0.2</title>
+<style>
+  :root{
+    --bg:#F6F5F1; --card:#FFFFFF; --line:#E4E1D9; --ink:#23221F;
+    --muted:#79766E; --faint:#A9A69D; --accent:#C4543A;
+    --green:#1D8A65; --green-bg:#E7F3EE; --amber:#B6771A; --amber-bg:#FAF1DF;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:36px 24px 64px}
+  header{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:22px}
+  .eyebrow{font-size:11px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase}
+  h1{font-size:26px;font-weight:600;margin:6px 0 4px;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:13px;margin:0}
+  .verdict{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:14px 18px;margin-bottom:20px;font-size:13px;color:var(--muted);display:flex;gap:12px;align-items:flex-start}
+  .verdict b{color:var(--ink);font-weight:600}
+  .tag{flex:none;background:var(--green-bg);color:var(--green);border-radius:6px;
+    padding:2px 9px;font-size:11px;font-weight:600;margin-top:2px}
+  .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+  .panel h2{font-size:14px;font-weight:600;margin:0 0 3px}
+  .panel .hint{font-size:12px;color:var(--faint);margin:0 0 18px}
+  .stage{display:flex;gap:24px;align-items:flex-start;justify-content:space-between}
+  .left{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+  .status{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);
+    border:1px solid var(--line);border-radius:20px;padding:4px 12px;margin-bottom:18px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+  .status.run .dot{background:var(--accent)} .status.run{color:var(--accent);border-color:#EBCCC4}
+  .status.hit .dot{background:var(--green)} .status.hit{color:var(--green);border-color:#BFE0D2}
+  .pad-wrap{position:relative;width:232px;height:232px;display:grid;place-items:center}
+  .ring{position:absolute;inset:0;width:232px;height:232px;transform:rotate(-90deg);opacity:0;transition:opacity .2s}
+  .ring.on{opacity:1}
+  .ring .track{fill:none;stroke:#EFEDE7;stroke-width:6}
+  .ring .bar{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round}
+  #pad{width:186px;height:186px;border-radius:50%;border:1px solid #DCD8CF;
+    background:#FBFAF7;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:4px;user-select:none;touch-action:manipulation;
+    transition:transform .08s ease,background .15s,box-shadow .15s;font-family:inherit}
+  #pad:hover{background:#F5F2EB}
+  #pad:active{transform:scale(.97)}
+  #pad .big{font-size:18px;font-weight:600;letter-spacing:.02em}
+  #pad .small{font-size:11px;color:var(--muted)}
+  #pad.running{background:#FCF1ED;border-color:#EBC7BC;box-shadow:0 0 0 8px #FBF0EC}
+  #pad.cool{opacity:.5;cursor:default}
+  .live{margin-top:14px;height:22px;font-family:var(--mono);font-size:15px;color:var(--accent)}
+  .cue-note{font-size:11px;color:var(--faint);min-height:18px;margin-top:2px;text-align:center}
+  .result{margin-top:18px;width:100%;border-radius:10px;border:1px solid var(--line);
+    background:#FBFAF7;padding:12px 14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .result .k{font-size:11px;color:var(--faint)}
+  .result .v{font-family:var(--mono);font-size:16px;margin-top:2px}
+  .result .judge{font-size:13px;font-weight:600;margin-top:3px}
+  .result.win{background:var(--green-bg);border-color:#BFE0D2}
+  .result.win .judge{color:var(--green)}
+  .result.fail .judge{color:var(--accent)}
+  .dispenser{width:104px;flex:none;text-align:center}
+  .dispenser .cap{font-size:11px;color:var(--faint);margin-bottom:8px}
+  .dispenser .cap b{color:var(--green);font-weight:600}
+  .tube{position:relative;width:84px;height:158px;margin:0 auto;border:2px solid #DCD8CF;
+    border-radius:9px;background:#FFFFFF;overflow:hidden}
+  .hopper{position:absolute;top:0;left:0;right:0;height:62px;background:#FAF1DF;
+    clip-path:polygon(0 0,100% 0,64% 100%,36% 100%)}
+  .tube .d{position:absolute;width:9px;height:8px;border-radius:50%;z-index:1}
+  .wheel{position:absolute;left:10px;top:64px;width:60px;height:60px;border-radius:50%;
+    border:2px solid #B9B5AB;background:#FBFAF7;z-index:2}
+  .wheel.turn{animation:spin .85s ease-in-out}
+  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(180deg)}}
+  .hole{position:absolute;left:50%;top:4px;transform:translateX(-50%);width:22px;height:16px;
+    border-radius:9px;background:#E6F1FB;border:1px solid #85B7EB}
+  .axle{position:absolute;left:50%;top:90px;transform:translateX(-50%);width:8px;height:8px;
+    border-radius:50%;background:#185FA5;z-index:3}
+  .candy{position:absolute;left:50%;width:16px;height:13px;border-radius:50%;
+    transform:translateX(-50%);animation:drop .85s ease-in forwards;z-index:4}
+  @keyframes drop{0%{top:68px;opacity:0}20%{opacity:1}45%{top:118px}100%{top:172px;opacity:1}}
+  .chute{height:14px;border-left:2px solid #DCD8CF;border-right:2px solid #DCD8CF;width:44px;margin:0 auto}
+  .tray{height:64px;border:1px solid #DCD8CF;border-top:3px solid #CFCAC0;border-radius:0 0 9px 9px;
+    background:#FBFAF7;padding:7px;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start;overflow:hidden}
+  .tray i{width:9px;height:8px;border-radius:50%;display:block}
+  .counter{font-size:11px;color:var(--muted);margin-top:8px;font-family:var(--mono)}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .metric{background:#FBFAF7;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  .metric .k{font-size:11px;color:var(--faint)}
+  .metric .v{font-family:var(--mono);font-size:20px;margin-top:2px}
+  .metric .v.hl{color:var(--green)}
+  canvas{width:100%;display:block}
+  .ctl-title{font-size:11px;color:var(--faint);letter-spacing:.1em;margin:18px 0 8px}
+  .ctl{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:9px 0;border-bottom:1px solid #F0EEE8;font-size:13px}
+  .ctl:last-of-type{border-bottom:none}
+  .ctl label{cursor:pointer;flex:1}
+  .ctl .desc{font-size:11px;color:var(--faint);display:block;margin-top:1px}
+  .switch{position:relative;width:38px;height:22px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#DDDAD1;border-radius:22px;transition:.2s;cursor:pointer}
+  .slider:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;
+    background:#fff;border-radius:50%;transition:.2s}
+  .switch input:checked + .slider{background:var(--green)}
+  .switch input:checked + .slider:before{transform:translateX(16px)}
+  .lockrow{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin:4px 0 6px}
+  .lockrow input[type=range]{flex:1;accent-color:var(--accent)}
+  .lockrow .lv{font-family:var(--mono);font-size:13px;color:var(--ink);width:62px;text-align:right}
+  button.mini{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 13px;
+    font-size:12px;color:var(--ink);cursor:pointer;font-family:inherit}
+  button.mini:hover{background:#F5F2EB}
+  button.mini.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.mini.primary:hover{opacity:.85}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .mc{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .sigma-row{display:flex;align-items:center;gap:12px;margin:6px 0 10px}
+  input[type=range]{flex:1;accent-color:var(--accent)}
+  .sigma-val{font-family:var(--mono);font-size:18px;width:74px;text-align:right}
+  .bigstat{display:flex;gap:28px;align-items:baseline;margin:4px 0 14px;flex-wrap:wrap}
+  .bigstat .n{font-family:var(--mono);font-size:36px;line-height:1;color:var(--green)}
+  .bigstat .lab{font-size:12px;color:var(--muted)}
+  .bigstat .n2{font-family:var(--mono);font-size:20px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #F0EEE8;font-family:var(--mono)}
+  th{color:var(--faint);font-weight:400;font-family:inherit}
+  tr.cur td{background:var(--green-bg);color:var(--green);font-weight:600}
+  .note{font-size:12px;color:var(--muted);line-height:1.75}
+  .note b{color:var(--ink);font-weight:600}
+  .note ul{padding-left:18px;margin:8px 0}
+  .note li{margin:4px 0}
+  a{color:var(--accent)}
+  footer{color:var(--faint);font-size:11px;text-align:center;margin-top:26px}
+  @media(max-width:860px){.grid,.mc{grid-template-columns:1fr}.stage{flex-direction:column;align-items:center}.dispenser{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Installation feasibility prototype · v0.2</div>
+    <h1>Time Pavlov · 时间巴甫洛夫</h1>
+    <p class="sub">一拍开始，30s 内随时可再拍；窗口 9.50 – 10.50 s 命中即落一颗糖。30s 无操作自动复位 · 单舵机极简机构 · 按键回弹去抖</p>
+  </header>
+
+  <div class="verdict">
+    <span class="tag">已简化</span>
+    <span>按你的要求改了两处：<b>判定放宽</b>——命中窗口没变，但 0–9.5s 也允许拍第二下，30s 没拍才自动复位；<b>机构简化</b>——从双闸门互锁改成 <b>1 个舵机 + 1 个运动部件</b>，零件数减半。新增重点：<b>首拍后的机械回弹会伪装成「第二拍」</b>，必须去抖。</span>
+  </div>
+
+  <div class="grid">
+
+    <section class="panel">
+      <h2>装置仿真台</h2>
+      <p class="hint">点击大按钮，或按空格／回车。任意时刻都能拍第二下；正式模式不显示实时秒数，以免任务退化成反应时测试。</p>
+      <div class="stage">
+        <div class="left">
+          <div class="status" id="status"><span class="dot"></span><span id="statusText">待机 · 等待第一拍</span></div>
+          <div class="pad-wrap">
+            <svg class="ring" id="ring" viewBox="0 0 232 232" aria-hidden="true">
+              <circle class="track" cx="116" cy="116" r="104"></circle>
+              <circle class="bar" id="ringBar" cx="116" cy="116" r="104"></circle>
+            </svg>
+            <div id="pad" role="button" tabindex="0" aria-label="拍击按钮">
+              <span class="big" id="padBig">拍一下</span>
+              <span class="small" id="padSmall">开始计时</span>
+            </div>
+          </div>
+          <div class="live" id="live"></div>
+          <div class="cue-note" id="cueNote">条件刺激：每轮开始前的固定提示音与灯闪</div>
+          <div class="result" id="result">
+            <div><div class="k">用时</div><div class="v" id="rTime">—</div></div>
+            <div><div class="k">偏差</div><div class="v" id="rErr">—</div></div>
+            <div><div class="k">判定</div><div class="judge" id="rJudge">等待尝试</div></div>
+          </div>
+        </div>
+
+        <div class="dispenser">
+          <div class="cap"><b>1 舵机 · 1 运动件</b><br>单穴转盘</div>
+          <div class="tube" id="tube">
+            <div class="hopper"></div>
+            <div class="d" style="left:12px;top:10px;background:#EF9F27"></div>
+            <div class="d" style="left:28px;top:9px;background:#BA7517"></div>
+            <div class="d" style="left:46px;top:10px;background:#EF9F27"></div>
+            <div class="d" style="left:62px;top:9px;background:#BA7517"></div>
+            <div class="d" style="left:20px;top:26px;background:#BA7517"></div>
+            <div class="d" style="left:38px;top:25px;background:#EF9F27"></div>
+            <div class="d" style="left:56px;top:26px;background:#EF9F27"></div>
+            <div class="d" style="left:30px;top:42px;background:#EF9F27"></div>
+            <div class="d" style="left:46px;top:42px;background:#BA7517"></div>
+            <div class="wheel" id="wheel"><div class="hole"></div></div>
+            <div class="axle"></div>
+          </div>
+          <div class="chute"></div>
+          <div class="tray" id="tray"></div>
+          <div class="counter" id="counter">已落糖 0 颗</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>实测统计</h2>
+      <p class="hint">绿色带为 ±0.5s 命中窗口；超出 −3s / +1s 的误差归入端点，超时轮次不计入误差分布。</p>
+      <div class="metrics">
+        <div class="metric"><div class="k">轮次 / 尝试</div><div class="v" id="mAttempts">0</div></div>
+        <div class="metric"><div class="k">命中 / 落糖</div><div class="v hl" id="mHits">0</div></div>
+        <div class="metric"><div class="k">命中率</div><div class="v" id="mRate">—</div></div>
+        <div class="metric"><div class="k">平均绝对误差</div><div class="v" id="mMae">—</div></div>
+      </div>
+      <div class="ctl-title">误差分布（秒）</div>
+      <canvas id="scatter" height="150"></canvas>
+
+      <div class="ctl-title">判定与反馈</div>
+      <div class="ctl">
+        <label for="swEarlyIgnore">早拍忽略（0–9.5s 不结算）<span class="desc">默认关：早拍正常结束本轮并判未命中。开启后计时继续，狂拍可让命中率趋近 100%，仅作对照</span></label>
+        <span class="switch"><input type="checkbox" id="swEarlyIgnore"><span class="slider"></span></span>
+      </div>
+      <div class="ctl">
+        <label for="swCue">条件刺激（提示音 + 灯闪）<span class="desc">中性刺激与奖励配对，作品概念内核</span></label>
+        <span class="switch"><input type="checkbox" id="swCue" checked><span class="slider"></span></span>
+      </div>
+      <div class="ctl">
+        <label for="swSound">声音<span class="desc">命中提示音与开始提示音</span></label>
+        <span class="switch"><input type="checkbox" id="swSound" checked><span class="slider"></span></span>
+      </div>
+      <div class="ctl">
+        <label for="swTrain">训练模式（显示实时进度）<span class="desc">开启后任务会退化成反应时测试，用于对照</span></label>
+        <span class="switch"><input type="checkbox" id="swTrain"><span class="slider"></span></span>
+      </div>
+
+      <div class="ctl-title">按键防抖</div>
+      <div class="lockrow">
+        <span>回弹锁定</span>
+        <input type="range" id="lockMs" min="80" max="400" step="20" value="200">
+        <span class="lv" id="lockVal">200 ms</span>
+      </div>
+      <div class="note">边沿去抖固定 40ms + 首拍后回弹锁定。两拍都取「第一个有效下降沿」，固定延迟相减抵消，<b>去抖不污染计时精度</b>，防的是误触发。</div>
+
+      <div class="row">
+        <button class="mini" id="btnReset">清空统计</button>
+        <button class="mini" id="btnInject">注入 50 位模拟观众</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>命中率模型 · 可行性核心</h2>
+    <p class="hint">判定窗口仍是 9.50 – 10.50 s，所以「30s 复位」「放开早拍」都<b>不改变 p = 2Φ(0.5/σ) − 1</b>，只改变重试机会和单轮占用时长。</p>
+    <div class="mc">
+      <div>
+        <div class="ctl-title">时间估计标准差 σ（秒）</div>
+        <div class="sigma-row">
+          <input type="range" id="sigma" min="0.30" max="2.00" step="0.05" value="1.20">
+          <span class="sigma-val" id="sigmaVal">1.20 s</span>
+        </div>
+        <div class="bigstat">
+          <div><div class="n" id="pAnalytic">—</div><div class="lab">理论命中率</div></div>
+          <div><div class="n2" id="pMc">—</div><div class="lab">2000 次抽样模拟</div></div>
+          <div><div class="n2" id="pTries">—</div><div class="lab">平均几次拿到一颗糖</div></div>
+        </div>
+        <canvas id="curve" height="176"></canvas>
+        <div class="row">
+          <button class="mini primary" id="btnMc">重新抽样 2000 次</button>
+          <span class="note" id="mcNote">未经训练的观众 σ 通常约 1.0–1.5s；多次带反馈练习后可收敛到 0.5–0.8s。</span>
+        </div>
+      </div>
+      <div>
+        <div class="ctl-title">σ → 命中率对照</div>
+        <table id="refTable">
+          <thead><tr><th>σ</th><th>命中率</th><th>平均几次一颗糖</th><th>对应人群</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="note" style="margin-top:16px">
+          <b>放宽规则带来的新账：</b>一轮最长占用 30s。若观众拍完第一下就走，装置会空转到 30s 才复位，展览排队时需要留意；好处是失败不再被 2.2s 冷却憋住，重试更顺。<br><br>
+          <b>仍然成立的建议：</b>保留条件刺激、给非数值的「早了／接近／晚了」反馈、重试零门槛。<b>但不要在正式模式显示倒计时</b>，否则 ±0.5s 会变得几乎人人命中，装置讨论的「时间感」就消失了。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>假设与仍待确认</h2>
+    <div class="note">
+      <b>本原型采用的默认假设：</b>早拍（0–9.5s）正常结束本轮并判「太早·未命中」，1.2s 后即可重试；30s 无第二拍自动复位；命中窗口 9.5–10.5s 不变；边沿去抖 40ms + 首拍后回弹锁定 200ms；机构为 <b>现成按压式单颗分糖器 + 1 颗舵机代按</b>（或 3D 打印单穴转盘 + 1 颗舵机）；适配器供电；单次一颗；无联网；正式模式不显示实时秒数。
+      <ul>
+        <li><b>0–9.5s 拍下去之后，本轮是「结束并判未命中」（当前默认），还是「忽略这一拍、计时继续」？</b> 仿真里做成了开关，请确认默认取哪种。</li>
+        <li>条件刺激（固定提示音 + 灯闪）是否作为作品概念的正式组成部分保留？我倾向保留。</li>
+        <li>场地是否允许散装裸露食品分发？若不允许，改独立包装糖，还是改成非食用奖励？</li>
+        <li>是否接受直接采购现成分糖器（外观由成品决定），还是一定要自制外壳？</li>
+        <li>预计日均人次与观众平均停留时长？30s 单轮上限会影响排队吞吐。</li>
+      </ul>
+      完整分析见同目录 <a href="Time-Pavlov-可行性评估.md">Time-Pavlov-可行性评估.md</a>。
+    </div>
+  </section>
+
+  <footer>Time Pavlov · 阶段一：可行性评估 + 仿真原型 · v0.2 · 2026-11-05</footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  const LO=9.5, HI=10.5, TARGET=10, TIMEOUT=30, COOLDOWN=1200, DEBOUNCE=40;
+  const C = 2*Math.PI*104;
+  const $ = id => document.getElementById(id);
+  const colors=['#D8543E','#E8A33D','#6FA84B','#4A86C8','#9B5FC0','#E06A94'];
+
+  const pad=$('pad'), ring=$('ring'), ringBar=$('ringBar');
+  ringBar.style.strokeDasharray=C; ringBar.style.strokeDashoffset=C;
+
+  let state='idle', t0=0, cooldownUntil=0, lastEdge=-1e9, lockUntil=0;
+  let S={n:0,hits:0,errors:[]};
+  let candies=0, actx=null, noteTimer=null;
+
+  const swCue=$('swCue'), swSound=$('swSound'), swTrain=$('swTrain'), swEarlyIgnore=$('swEarlyIgnore');
+  const lockMs=()=>parseFloat($('lockMs').value);
+
+  function beep(freq,dur,vol){
+    if(!swSound.checked) return;
+    try{
+      actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+      if(actx.state==='suspended') actx.resume();
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type='sine'; o.frequency.value=freq;
+      g.gain.setValueAtTime(vol||0.05, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime+dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime+dur);
+    }catch(e){}
+  }
+  function winSound(){ beep(660,0.12,0.05); setTimeout(()=>beep(990,0.18,0.05),110); }
+  function setNote(msg, revertMs){
+    clearTimeout(noteTimer);
+    $('cueNote').textContent=msg;
+    if(revertMs) noteTimer=setTimeout(()=>{
+      if(state==='running') $('cueNote').textContent='计时中 · 30s 内随时可拍第二下';
+    },revertMs);
+  }
+  function setStatus(cls,text){
+    $('status').className='status'+(cls?' '+cls:'');
+    $('statusText').textContent=text;
+  }
+  function setPad(running,cool){
+    pad.className=(running?'running':'')+(cool?' cool':'');
+    $('padBig').textContent = cool ? '稍等' : (running ? '再拍一下' : '拍一下');
+    $('padSmall').textContent = cool ? '准备下一轮' : (running ? '结束计时（随时）' : '开始计时');
+  }
+  function toIdle(){
+    clearTimeout(noteTimer);
+    state='idle'; setStatus('', '待机 · 等待第一拍'); setPad(false,false);
+    $('live').textContent=''; ring.classList.remove('on');
+    ringBar.style.strokeDashoffset=C;
+    $('cueNote').textContent = swCue.checked
+      ? '条件刺激：每轮开始前的固定提示音与灯闪' : '（未启用条件刺激）';
+  }
+  function start(now){
+    state='running'; t0=now; lockUntil=now+lockMs();
+    setStatus('run','计时中 · 30s 内随时可拍第二下'); setPad(true,false);
+    $('result').className='result'; $('rJudge').textContent='计时中';
+    $('rTime').textContent='—'; $('rErr').textContent='—';
+    if(swTrain.checked) ring.classList.add('on'); else ring.classList.remove('on');
+    if(swCue.checked){ beep(880,0.07,0.04); pad.style.boxShadow='0 0 0 8px #F6E7CF';
+      setTimeout(()=>{ if(state==='running') pad.style.boxShadow=''; },180); }
+    setNote((swCue.checked?'条件刺激已出现 · ':'')+'回弹锁定 '+lockMs()+'ms，抖动边沿已屏蔽',1500);
+  }
+  function dispense(){
+    const tube=$('tube'), wheel=$('wheel');
+    wheel.classList.remove('turn'); void wheel.offsetWidth; wheel.classList.add('turn');
+    const c=document.createElement('div');
+    c.className='candy'; c.style.background=colors[Math.floor(Math.random()*colors.length)];
+    tube.appendChild(c);
+    c.addEventListener('animationend',()=>{
+      c.remove(); wheel.classList.remove('turn'); candies++;
+      const i=document.createElement('i');
+      i.style.background=colors[Math.floor(Math.random()*colors.length)];
+      $('tray').appendChild(i);
+      if($('tray').children.length>60) $('tray').firstChild.remove();
+      $('counter').textContent='已落糖 '+candies+' 颗';
+    });
+  }
+  function finish(t,type){
+    const now=performance.now();
+    clearTimeout(noteTimer);
+    state='cooldown'; cooldownUntil=now+COOLDOWN;
+    ring.classList.remove('on'); $('live').textContent='';
+    setPad(false,true);
+    const win=(type==='hit');
+    const statusText={hit:'命中 · 正在落糖',early:'太早 · 未命中，自动复位',
+      late:'太晚 · 未命中，自动复位',timeout:'30s 无第二拍 · 自动复位'}[type];
+    setStatus(win?'hit':'',statusText);
+    setNote(statusText,0);
+    $('result').className='result '+(win?'win':'fail');
+    $('rTime').textContent = type==='timeout' ? '≥ 30.00 s' : t.toFixed(2)+' s';
+    $('rErr').textContent  = type==='timeout' ? '—' : ((t-TARGET>=0?'+':'')+(t-TARGET).toFixed(2));
+    $('rJudge').textContent = {hit:'命中 · 落糖 ×1',early:'太早 · 未命中',
+      late:'太晚 · 未命中',timeout:'超时 · 复位'}[type];
+    S.n++; if(win) S.hits++;
+    if(type!=='timeout') S.errors.push(t-TARGET);
+    if(S.errors.length>400) S.errors.shift();
+    renderStats(); drawScatter();
+    if(win){ dispense(); winSound(); }
+  }
+  function press(){
+    const now=performance.now();
+    if(now-lastEdge<DEBOUNCE) return;
+    lastEdge=now;
+    if(state==='cooldown'){ if(now>=cooldownUntil) toIdle(); return; }
+    if(state==='idle'){ start(now); return; }
+    if(now<lockUntil){ setNote('回弹锁定中 · 已忽略一个抖动边沿',900); return; }
+    const t=(now-t0)/1000;
+    if(t>TIMEOUT){ finish(TIMEOUT,'timeout'); return; }
+    if(t<LO && swEarlyIgnore.checked){ setNote('早拍被忽略 · 计时继续（对照模式）',900); return; }
+    finish(t, (t>=LO&&t<=HI)?'hit':(t<LO?'early':'late'));
+  }
+
+  pad.addEventListener('pointerdown',e=>{ e.preventDefault(); press(); });
+  document.addEventListener('keydown',e=>{
+    if(e.key===' '||e.key==='Enter'){
+      const tag=(e.target.tagName||'').toUpperCase();
+      if(tag==='INPUT'&&e.target.type==='range') return;
+      e.preventDefault(); press();
+    }
+  });
+
+  function loop(now){
+    if(state==='running'){
+      const e=(now-t0)/1000;
+      if(swTrain.checked){
+        ring.classList.add('on');
+        ringBar.style.strokeDashoffset=C*(1-Math.min(1,e/TARGET));
+        ringBar.style.stroke=(e>=LO&&e<=HI)?'#1D8A65':'#C4543A';
+        $('live').textContent=e.toFixed(2)+' s';
+      }else if(ring.classList.contains('on')){
+        ring.classList.remove('on'); $('live').textContent='';
+      }
+      if(e>TIMEOUT) finish(TIMEOUT,'timeout');
+    }else if(state==='cooldown' && now>=cooldownUntil){ toIdle(); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  function renderStats(){
+    $('mAttempts').textContent=S.n; $('mHits').textContent=S.hits;
+    $('mRate').textContent = S.n ? (100*S.hits/S.n).toFixed(1)+'%' : '—';
+    const mae = S.errors.length ? S.errors.reduce((a,b)=>a+Math.abs(b),0)/S.errors.length : 0;
+    $('mMae').textContent = S.errors.length ? mae.toFixed(2)+' s' : '—';
+  }
+  function fitCanvas(cv,h){
+    const dpr=window.devicePixelRatio||1, w=cv.clientWidth||400;
+    cv.width=w*dpr; cv.height=h*dpr;
+    const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    return {ctx:ctx,w:w,h:h};
+  }
+  function drawScatter(){
+    const {ctx,w,h}=fitCanvas($('scatter'),150);
+    ctx.clearRect(0,0,w,h);
+    const L=28,R=10,T=12,B=24, iw=w-L-R, ih=h-T-B;
+    const x=v=>L+(v+3)/4*iw;
+    ctx.fillStyle='#E7F3EE'; ctx.fillRect(x(-0.5),T,x(0.5)-x(-0.5),ih);
+    ctx.strokeStyle='#E4E1D9'; ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(L,T+ih+.5);ctx.lineTo(w-R,T+ih+.5);ctx.stroke();
+    ctx.fillStyle='#A9A69D';ctx.font='10px ui-monospace,monospace';ctx.textAlign='center';
+    [-3,-2,-1,0,1].forEach(v=>{ctx.fillText(v>0?'+'+v:''+v,x(v),h-7);});
+    ctx.strokeStyle='#1D8A65';ctx.beginPath();ctx.moveTo(x(0),T);ctx.lineTo(x(0),T+ih);ctx.stroke();
+    if(!S.errors.length){
+      ctx.fillStyle='#A9A69D';ctx.textAlign='center';ctx.font='12px sans-serif';
+      ctx.fillText('还没有数据，去拍一下',w/2,T+ih/2); return;
+    }
+    const bins=new Array(40).fill(0);
+    S.errors.forEach(raw=>{ const e=Math.max(-3,Math.min(1,raw)); let k=Math.floor((e+3)/4*40); k=Math.max(0,Math.min(39,k)); bins[k]++; });
+    const max=Math.max.apply(null,bins)||1, bw=iw/40;
+    bins.forEach((v,i)=>{
+      if(!v) return;
+      const bh=(v/max)*ih, mid=-3+(i+.5)*4/40;
+      ctx.fillStyle=(mid>=-0.5&&mid<=0.5)?'#1D8A65':'#C4543A';
+      ctx.fillRect(L+i*bw+1,T+ih-bh,Math.max(2,bw-2),bh);
+    });
+  }
+
+  function erf(x){
+    const s=x<0?-1:1; x=Math.abs(x);
+    const t=1/(1+0.3275911*x);
+    const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);
+    return s*y;
+  }
+  const Phi=z=>0.5*(1+erf(z/Math.SQRT2));
+  const hitProb=s=>2*Phi(0.5/s)-1;
+  function gauss(){
+    let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random();
+    return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+  }
+  function sigma(){ return parseFloat($('sigma').value); }
+  function updateSigma(){
+    const s=sigma(); $('sigmaVal').textContent=s.toFixed(2)+' s';
+    const p=hitProb(s);
+    $('pAnalytic').textContent=(100*p).toFixed(1)+'%';
+    $('pTries').textContent=(1/p).toFixed(1)+' 次';
+    drawCurve(); buildTable(); runMc();
+  }
+  function runMc(){
+    const s=sigma(); let hit=0, N=2000;
+    for(let i=0;i<N;i++){ const t=TARGET+s*gauss(); if(t>=LO&&t<=HI) hit++; }
+    $('pMc').textContent=(100*hit/N).toFixed(1)+'%';
+  }
+  function drawCurve(){
+    const {ctx,w,h}=fitCanvas($('curve'),176);
+    ctx.clearRect(0,0,w,h);
+    const L=32,R=12,T=12,B=26, iw=w-L-R, ih=h-T-B;
+    const X=s=>L+(s-0.2)/1.8*iw, Y=p=>T+(1-p)*ih;
+    ctx.fillStyle='#FAF1DF';
+    ctx.fillRect(X(1.0),T,X(1.5)-X(1.0),ih);
+    ctx.fillStyle='#B6771A';ctx.font='10px sans-serif';ctx.textAlign='center';
+    ctx.fillText('未训练观众常见 σ 区间',(X(1.0)+X(1.5))/2,T+13);
+    ctx.strokeStyle='#F0EEE8';ctx.lineWidth=1;ctx.font='10px ui-monospace,monospace';
+    ctx.fillStyle='#A9A69D';ctx.textAlign='right';
+    [0,0.25,0.5,0.75,1].forEach(p=>{
+      ctx.beginPath();ctx.moveTo(L,Y(p));ctx.lineTo(w-R,Y(p));ctx.stroke();
+      ctx.fillText((p*100).toFixed(0)+'%',L-5,Y(p)+3);
+    });
+    ctx.textAlign='center';
+    [0.2,0.5,1,1.5,2].forEach(s=>ctx.fillText(s.toFixed(1),X(s),h-8));
+    ctx.strokeStyle='#1D8A65';ctx.lineWidth=2;ctx.beginPath();
+    for(let i=0;i<=180;i++){
+      const s=0.2+1.8*i/180, px=X(s), py=Y(hitProb(s));
+      i?ctx.lineTo(px,py):ctx.moveTo(px,py);
+    }
+    ctx.stroke();
+    const s=sigma(), p=hitProb(s), px=X(s), py=Y(p);
+    ctx.strokeStyle='#C4543A';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(px,T);ctx.lineTo(px,T+ih);ctx.stroke();
+    ctx.fillStyle='#C4543A';ctx.beginPath();ctx.arc(px,py,4.5,0,Math.PI*2);ctx.fill();
+    ctx.font='11px ui-monospace,monospace';ctx.textAlign=px>w-90?'right':'left';
+    ctx.fillText('σ='+s.toFixed(2)+'  '+(100*p).toFixed(0)+'%',px+(px>w-90?-8:8),py-9);
+  }
+  const refRows=[
+    [0.30,'高度训练'],[0.50,'熟练'],[0.75,'练习后'],[1.00,'初次上手'],[1.20,'初次上手（偏保守）'],[1.50,'未训练'],[2.00,'分心／嘈杂环境']
+  ];
+  function buildTable(){
+    const s=sigma(), tb=$('refTable').querySelector('tbody'); tb.innerHTML='';
+    refRows.forEach(r=>{
+      const p=hitProb(r[0]), tr=document.createElement('tr');
+      if(Math.abs(r[0]-s)<0.026) tr.className='cur';
+      tr.innerHTML='<td>'+r[0].toFixed(2)+' s</td><td>'+(100*p).toFixed(1)+'%</td><td>'+(1/p).toFixed(1)+'</td><td>'+r[1]+'</td>';
+      tb.appendChild(tr);
+    });
+  }
+
+  $('sigma').addEventListener('input',updateSigma);
+  $('lockMs').addEventListener('input',()=>{ $('lockVal').textContent=lockMs()+' ms'; });
+  $('btnMc').addEventListener('click',runMc);
+  $('btnReset').addEventListener('click',()=>{
+    S={n:0,hits:0,errors:[]}; candies=0; $('tray').innerHTML=''; $('counter').textContent='已落糖 0 颗';
+    $('result').className='result'; $('rTime').textContent='—'; $('rErr').textContent='—'; $('rJudge').textContent='等待尝试';
+    renderStats(); drawScatter();
+  });
+  $('btnInject').addEventListener('click',()=>{
+    const s=sigma();
+    for(let i=0;i<50;i++){
+      const t=TARGET+s*gauss();
+      const hit=(t>=LO&&t<=HI);
+      const type = t>TIMEOUT ? 'timeout' : (hit ? 'hit' : (t<LO?'early':'late'));
+      S.n++; if(hit){ S.hits++; candies++; }
+      if(type!=='timeout') S.errors.push(t-TARGET);
+    }
+    if(S.errors.length>400) S.errors=S.errors.slice(-400);
+    const tray=$('tray');
+    while(tray.children.length<Math.min(candies,60)){
+      const d=document.createElement('i'); d.style.background=colors[Math.floor(Math.random()*colors.length)]; tray.appendChild(d);
+    }
+    $('counter').textContent='已落糖 '+candies+' 颗';
+    renderStats(); drawScatter();
+  });
+  swTrain.addEventListener('change',()=>{ if(!swTrain.checked){ring.classList.remove('on');$('live').textContent='';} });
+  swCue.addEventListener('change',()=>{ if(state==='idle') toIdle(); });
+  window.addEventListener('resize',()=>{ drawScatter(); drawCurve(); });
+
+  renderStats(); drawScatter(); updateSigma(); toIdle();
+})();
+</script>
+</body>
+</html>

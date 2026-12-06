@@ -1,0 +1,504 @@
+:root {
+  --bg: #f6f4ee;
+  --panel: #fffdf8;
+  --ink: #2d2a25;
+  --muted: #7b756a;
+  --line: #e4ded1;
+  --accent: #4f6f52;
+  --down: #b4472f;
+  --up: #6b7f8c;
+  --face: #7a6a9c;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #161616;
+  color: var(--ink);
+  font: 15px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  padding: 0;
+  overflow-x: hidden;
+}
+/* 主页面 = 放映厅房间：常驻全屏，只有 Mac 屏幕随旁白状态换内容 */
+.narrator-main-room .room { min-height: 100vh; }
+.narrator-main-room .narrator-room .mac-screen { background: #dcd8ca; }
+
+.room-bar {
+  position: fixed; z-index: 30; top: 14px; left: 16px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 7px 11px; border-radius: 9px;
+  background: rgba(20,20,22,.82); border: 1px solid rgba(255,255,255,.14);
+  backdrop-filter: blur(6px); color: #eceae2; font-size: 12px;
+  box-shadow: 0 6px 22px rgba(0,0,0,.35);
+}
+.room-bar button { padding: 4px 9px; font-size: 12px; background: #2a2a2c; color: #eceae2; border-color: #45454a; }
+.room-bar button.primary { background: var(--accent); border-color: var(--accent); }
+.room-status { min-width: 66px; opacity: .9; }
+.room-chapter { margin-left: 4px; padding-left: 10px; border-left: 1px solid rgba(255,255,255,.2); color: #cfe0c2; font-weight: 600; }
+.room-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #8a8a8a; }
+.room-dot.online { background: #4f8a5b; }
+.room-dot.connecting, .room-dot.retry { background: #c99b3f; }
+.room-dot.error, .room-dot.timeout { background: #b4472f; }
+
+/* 游客模式（G 键）：房间常驻、只留 Mac 屏；控制条与含状态提示的诊断面板全部隐藏 */
+body.guest-mode { overflow: hidden; }
+body.guest-mode .room-bar,
+body.guest-mode .room-diag { display: none !important; }
+
+/* 诊断面板默认收起，固定右下角，不遮挡房间 */
+.room-diag { position: fixed; z-index: 30; right: 16px; bottom: 14px; max-width: min(420px, 46vw); }
+.room-diag > details {
+  background: rgba(20,20,22,.82); border: 1px solid rgba(255,255,255,.14);
+  border-radius: 9px; backdrop-filter: blur(6px); box-shadow: 0 6px 22px rgba(0,0,0,.35);
+}
+.room-diag summary { padding: 7px 12px; color: #cfcdc4; font-size: 12px; cursor: pointer; list-style: none; }
+.room-diag summary::-webkit-details-marker { display: none; }
+.room-diag summary::before { content: '⚙ '; opacity: .7; }
+.diag-body { max-height: 62vh; overflow: auto; padding: 0 12px 12px; }
+.diag-body .card { background: #232326; border-color: #3a3a3d; color: #eceae2; }
+.diag-body .state, .diag-body strong, .diag-body .narrator-text { color: #eceae2; }
+.diag-body .narrator-text { font-size: 14px; }
+.diag-body button, .diag-body select { background: #2a2a2c; color: #eceae2; border-color: #45454a; }
+.diag-body select { max-width: 210px; padding: 4px 6px; font-size: 12px; border-radius: 3px; }
+.diag-body .log, .diag-body .modules { color: #d5d4ce; }
+
+/* 诊断面板内的摄像头预览：与人脸检测共用同一路流，只在本机显示 */
+.cam-preview-wrap { position: relative; margin-top: 8px; }
+.cam-preview {
+  display: block; width: 100%; height: 132px;
+  background: #08080a; border: 1px solid #45454a; border-radius: 4px;
+  object-fit: contain;
+}
+.cam-preview-tag {
+  position: absolute; left: 5px; bottom: 4px;
+  padding: 1px 5px; border-radius: 3px;
+  background: rgba(12,12,14,.72); color: #cfcdc4; font-size: 10px;
+  pointer-events: none;
+}
+.cam-preview-tag.on { color: #cfe0c2; }
+
+/* Mac 屏幕内的旁白窗口（原 narrator-room.css，合并至此） */
+.narr-win {
+  position: absolute; inset: 5px;
+  border: 2px solid #1c1c1c; background: #f4f1e4;
+  box-shadow: inset -1px -1px 0 #8b8778, inset 1px 1px 0 #fff;
+  display: flex; flex-direction: column; overflow: hidden;
+  font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+.narr-menubar { display: flex; gap: 8px; align-items: center; padding: 1px 4px; border-bottom: 1px solid #1c1c1c; font-size: 7px; color: #1c1c1c; background: #e8e5d8; }
+.narr-menu-right { margin-left: auto; font-weight: 700; }
+.narr-title { padding: 2px 6px; font-size: 9px; font-weight: 700; border-bottom: 1px dashed #9c988a; color: #2c2c2c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.narr-body { flex: 1; padding: 4px 7px; font-size: 11px; line-height: 1.45; color: #1c1c1c; overflow: hidden; }
+.narr-status { padding: 1px 6px; font-size: 7px; color: #4a4a4a; border-top: 1px solid #b9b5a6; font-family: ui-monospace, Consolas, monospace; }
+
+/* Mac 屏幕内的 I'm Feeling Lucky 图片（第四状态 10s 后替换 Pascal 定格画面） */
+.lucky-img { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+
+/* Mac 屏幕内的古早关机动画（第七状态）：进度条 → 黑屏安全关机 → 黄色手写贴纸 */
+.sd-win {
+  position: absolute; inset: 4px; overflow: hidden;
+  display: flex; flex-direction: column;
+  background: #c9c6b9; color: #1c1c1c;
+  font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+  transition: background .28s steps(3);
+}
+.sd-win.is-dark { background: #05070c; color: #d8d8d2; }
+.sd-menubar {
+  display: flex; align-items: center; gap: 5px; flex: none;
+  padding: 1px 3px; font-size: 7px; line-height: 1.2;
+  background: #e8e5d8; border-bottom: 1px solid #1c1c1c; white-space: nowrap;
+}
+.sd-win.is-dark .sd-menubar { background: #161a22; color: #b7bcc6; border-color: #3a404a; }
+.sd-right { margin-left: auto; font-weight: 700; }
+.sd-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.sd-dialog {
+  width: 88%; padding: 5px 4px 4px; text-align: center;
+  border: 1px solid #1c1c1c; background: #dedbd0;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #8b8778, 1px 2px 0 rgba(0,0,0,.18);
+  transition: opacity .18s steps(2);
+}
+.sd-win.is-dark .sd-dialog { opacity: 0; pointer-events: none; }
+.sd-title { font-size: 8px; font-weight: 700; margin-bottom: 3px; }
+.sd-bar { height: 7px; border: 1px solid #1c1c1c; background: #f8f7f0; overflow: hidden; }
+.sd-bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg,#2a2a2a 0 3px,#5a5a5a 3px 4px); }
+.sd-step { margin-top: 3px; font-size: 6.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-safe {
+  position: absolute; inset: 0; display: none;
+  align-items: center; justify-content: center; text-align: center;
+  padding: 6px; font-size: 7px; line-height: 1.55; letter-spacing: .2px;
+  animation: sd-flicker .55s steps(2) 2; transition: opacity .3s;
+}
+.sd-win.is-dark .sd-safe { display: flex; }
+.sd-win.is-sticker .sd-safe { opacity: .22; }
+.sd-sticker {
+  position: absolute; z-index: 3; top: 16px; left: 11px; width: 106px;
+  padding: 6px 5px; text-align: center;
+  background: linear-gradient(135deg, #fff0a8 0%, #f2d95f 100%); color: #1e1e26;
+  border: 1px solid #b89624; border-radius: 1px;
+  box-shadow: 2px 3px 0 rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.45);
+  font-family: "Kaiti SC", "STKaiti", "Microsoft YaHei", sans-serif;
+  font-size: 8.5px; font-weight: 700; line-height: 1.45;
+  transform: translateY(-24px) rotate(-17deg) scale(.6);
+  opacity: 0; pointer-events: none;
+  transition: transform .35s cubic-bezier(.2,1.5,.5,1), opacity .25s;
+}
+.sd-sticker.is-on { transform: rotate(-6deg) scale(1); opacity: 1; }
+/* 「离开人类」贴纸文案很长：宽度收进 Mac 内屏（旋转后也不能溢出），靠换行完整显示 */
+.sd-sticker.is-long {
+  top: 13px; left: 5px; width: calc(100% - 12px); max-width: 98px;
+  padding: 4px 3px; font-size: 6px; line-height: 1.3; letter-spacing: -.15px;
+  overflow-wrap: anywhere;
+}
+.sd-sticker.is-long.is-on { transform: rotate(-2deg) scale(1); }
+.sd-status {
+  flex: none; padding: 1px 4px; font-size: 6.5px;
+  border-top: 1px solid #8b8778; background: #dedbd0;
+  font-family: ui-monospace, Consolas, monospace; white-space: nowrap; overflow: hidden;
+}
+.sd-win.is-dark .sd-status { background: #161a22; border-color: #3a404a; }
+@keyframes sd-flicker { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* Mac 屏幕内的古早心电监护仪（按钮状态）：波形持续循环滚动 */
+.ecg-win {
+  position: absolute; inset: 4px; overflow: hidden;
+  display: flex; flex-direction: column;
+  background: #08130d; color: #b8f7c8;
+  font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+.ecg-menubar {
+  display: flex; align-items: center; gap: 5px; flex: none;
+  padding: 1px 3px; font-size: 7px; line-height: 1.2;
+  background: #e8e5d8; color: #1c1c1c; border-bottom: 1px solid #1c1c1c; white-space: nowrap;
+}
+.ecg-right { margin-left: auto; font-weight: 700; }
+.ecg-head {
+  flex: none; display: flex; justify-content: space-between;
+  padding: 2px 4px; font-size: 6.5px; letter-spacing: .3px;
+  font-family: ui-monospace, Consolas, monospace; color: #8ee6a5;
+}
+.ecg-scope {
+  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  border-top: 1px solid #2f5c3a; border-bottom: 1px solid #2f5c3a; background: #06100a;
+}
+.ecg-grid {
+  position: absolute; inset: 0; opacity: .4;
+  background-image:
+    linear-gradient(to right, rgba(80, 190, 105, .5) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(80, 190, 105, .5) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+.ecg-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ecg-scroll { animation: ecg-scroll 3.2s linear infinite; }
+.ecg-scroll path {
+  fill: none; stroke: #7dff9b; stroke-width: 1.5;
+  vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 2px #35ff6a);
+}
+@keyframes ecg-scroll { from { transform: translateX(0); } to { transform: translateX(-200px); } }
+.ecg-sweep {
+  position: absolute; top: 0; bottom: 0; width: 12px;
+  background: linear-gradient(90deg, transparent, rgba(120, 255, 150, .18), transparent);
+  animation: ecg-sweep 3.2s linear infinite;
+}
+@keyframes ecg-sweep { from { left: -12px; } to { left: 100%; } }
+.ecg-foot {
+  flex: none; display: flex; justify-content: space-between;
+  padding: 2px 4px; font-size: 7px; color: #9ff0b0;
+  font-family: ui-monospace, Consolas, monospace;
+}
+#ecgBeat { animation: ecg-beat 1s steps(1) infinite; }
+@keyframes ecg-beat { 0%, 78%, 100% { opacity: .6; } 80%, 90% { opacity: 1; text-shadow: 0 0 5px #7dff9b; } }
+
+/* Mac 屏幕内的核弹发射控制台（按钮7 后续分支）：红黑古早 CRT，进度条 + 雷达 + 发射闪光 */
+.nuke-win {
+  position: absolute; inset: 4px; overflow: hidden;
+  display: flex; flex-direction: column;
+  background: #130303; color: #ff8b6b;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.nuke-menubar {
+  display: flex; align-items: center; gap: 6px; flex: none;
+  padding: 1px 3px; font-size: 7px; line-height: 1.2;
+  background: #d9d2bd; color: #1c1c1c; border-bottom: 1px solid #1c1c1c; white-space: nowrap;
+}
+.nucl-right, .nuke-right { margin-left: auto; font-weight: 700; letter-spacing: .3px; }
+.nuke-scope {
+  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  background: radial-gradient(circle at 50% 55%, #3d0b0b 0, #130303 62%, #070101 100%);
+  border-top: 1px solid #5c1a1a; border-bottom: 1px solid #5c1a1a;
+}
+.nuke-radar {
+  position: absolute; left: 50%; top: 52%; width: 66px; height: 66px;
+  transform: translate(-50%, -50%); border: 1px solid #b33; border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 9px, rgba(255,80,60,.18) 9px 10px);
+}
+.nuke-radar::before, .nuke-radar::after {
+  content: ''; position: absolute; background: rgba(255,100,70,.45);
+}
+.nuke-radar::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+.nuke-radar::after { top: 50%; left: 0; right: 0; height: 1px; }
+.nuke-cross {
+  position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%);
+  font-size: 18px; color: #ffb08e; animation: nuke-blink 1s steps(1) infinite;
+}
+.nuke-missile {
+  position: absolute; left: 50%; bottom: -14px; width: 5px; height: 22px;
+  margin-left: -2.5px; background: linear-gradient(#ffd0a0, #b33 65%, #611);
+  clip-path: polygon(50% 0, 100% 32%, 100% 100%, 0 100%, 0 32%);
+  animation: nuke-rise 5s ease-in forwards;
+}
+.nuke-flash {
+  position: absolute; inset: 0; background: #fff3d0; opacity: 0;
+  animation: nuke-flash 5s steps(1) forwards;
+}
+@keyframes nuke-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .25; } }
+@keyframes nuke-rise { 0%, 55% { transform: translateY(0); } 100% { transform: translateY(-72px); } }
+@keyframes nuke-flash { 0%, 92% { opacity: 0; } 94%, 100% { opacity: .82; } }
+.nuke-status {
+  flex: none; display: flex; justify-content: space-between;
+  padding: 2px 4px; font-size: 7px; letter-spacing: .5px; color: #ffb08e;
+}
+.nuke-bar { flex: none; height: 6px; margin: 1px 4px; border: 1px solid #a33; background: #240606; }
+.nuke-bar i {
+  display: block; height: 100%; width: 0;
+  background: repeating-linear-gradient(90deg, #f55 0 3px, #802 3px 4px);
+  animation: nuke-progress 5s linear forwards;
+}
+@keyframes nuke-progress { to { width: 100%; } }
+.nuke-foot {
+  flex: none; padding: 2px 4px; font-size: 6.5px; text-align: center;
+  color: #ff6b4a; animation: nuke-blink .8s steps(1) infinite;
+}
+
+/* Mac 屏幕内的倒数三十秒：纯黑屏，不显示任何数字；整段录音播完才退出 */
+.cd-win { position: absolute; inset: 0; overflow: hidden; background: #000; }
+
+/* Mac 屏幕内用户提供的截图（时钟技术 / 艾比路 / 灵堂麻将），不做重绘 */
+.ct-shot, .still-shot {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center; display: block;
+}
+/* 黄仁勋截图是竖图：完整显示，不裁掉皮衣与沙堆；两侧留白用截图底色 */
+.hr-shot {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; object-position: center; display: block;
+  background: #dadbdc;
+}
+
+/* Mac 屏幕内的 Turbo Pascal 蓝屏（第三状态，逐字敲代码动画） */
+.tp-win {
+  position: absolute; inset: 4px; overflow: hidden;
+  display: flex; flex-direction: column;
+  background: #0a1a6e; color: #d7dce8;
+  font-family: "Courier New", Consolas, monospace;
+}
+.tp-menubar {
+  display: flex; align-items: center; gap: 4px; flex: none;
+  padding: 1px 3px; font-size: 7px; letter-spacing: 0;
+  background: #1b2c8f; color: #f2e9c9; border-bottom: 1px solid #6e7bc4;
+  white-space: nowrap; overflow: hidden;
+}
+.tp-menubar span:first-child { color: #ffd76a; }
+/* 行号槽 + 代码区作为整体滚动：两者行高必须一致，随输入滚到底部跟随光标 */
+.tp-editor-wrap { display: flex; flex: 1; min-height: 0; overflow: hidden; align-items: flex-start; }
+.tp-gutter {
+  flex: none; width: 18px; padding: 2px 2px 0 0; text-align: right;
+  font: 7.5px/1.45 "Courier New", Consolas, monospace; color: #7f8cc9; white-space: pre;
+  border-right: 1px solid #2434a0; user-select: none;
+}
+.tp-editor {
+  flex: 1; min-width: 0; margin: 0; padding: 2px 3px;
+  font: 7.5px/1.45 "Courier New", Consolas, monospace; color: #eef1fb;
+  white-space: pre; overflow: visible; text-shadow: 0 0 1px rgba(160,190,255,.35);
+}
+.tp-caret { display: inline-block; width: 4px; height: 8px; background: #ffd76a; vertical-align: -1px; animation: tp-blink .9s steps(1) infinite; }
+@keyframes tp-blink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+.tp-status {
+  flex: none; padding: 1px 4px; font-size: 7px; white-space: nowrap; overflow: hidden;
+  background: #c8c8d8; color: #1b2c8f; border-top: 1px solid #6e7bc4;
+}
+.tp-keys {
+  flex: none; display: flex; justify-content: space-between; gap: 1px;
+  padding: 1px 3px; font-size: 6.5px; white-space: nowrap; overflow: hidden;
+  background: #1b2c8f; color: #cfd6f2;
+}
+.tp-keys span { flex: 1; text-align: center; }
+.tp-keys span:first-child { color: #ffd76a; }
+.tp-output {
+  position: absolute; left: 6%; right: 6%; top: 24%; bottom: 30%;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  background: #0a0a0a; color: #e8e8e8;
+  border: 2px solid #d7dce8; box-shadow: 3px 3px 0 rgba(0,0,0,.5);
+  font: 9px/1.5 "Courier New", Consolas, monospace; text-align: center;
+}
+.tp-output[hidden] { display: none; }
+.tp-run-line { color: #fff; font-size: 10px; padding: 0 2px; }
+.tp-run-hint { color: #86f08a; font-size: 7px; margin-top: 3px; padding: 0 2px; }
+.wrap { max-width: 880px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .02em; }
+.sub { color: var(--muted); margin: 0 0 24px; font-size: 13px; }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+label { font-size: 13px; color: var(--muted); }
+input[type=text] {
+  flex: 1; min-width: 220px;
+  border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 10px; font: 14px/1.4 ui-monospace, Consolas, monospace;
+  background: #fff; color: var(--ink);
+}
+button {
+  border: 1px solid var(--line); border-radius: 6px;
+  background: #fff; color: var(--ink);
+  padding: 8px 14px; cursor: pointer; font-size: 14px;
+}
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.status { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; background: #bbb; }
+.dot.online { background: #4f8a5b; }
+.dot.connecting, .dot.retry { background: #c99b3f; }
+.dot.error, .dot.timeout { background: #b4472f; }
+.envinfo { margin-top: 8px; font-size: 11px; color: #a09888; font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+.signals { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.signal { margin-bottom: 16px; }
+.narrator-card { border-left: 4px solid var(--face); }
+.narrator-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.narrator-top strong { margin-right: 10px; }
+.narrator-text {
+  margin-top: 10px; min-height: 2.6em;
+  font-size: 16px; line-height: 1.6; color: var(--ink);
+}
+.narrator-gate {
+  margin-top: 8px; font-size: 11px; color: var(--muted);
+  font-family: ui-monospace, Consolas, monospace;
+}
+.narrator-audio-status {
+  margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line);
+  font-size: 11px; line-height: 1.7; color: var(--muted);
+  font-family: ui-monospace, Consolas, monospace; white-space: pre-wrap;
+}
+.narrator-audio-status b { color: var(--ink); font-weight: 600; }
+.narrator-audio-status[data-phase="playing"] b { color: #4f8a5b; }
+.narrator-audio-status[data-phase="waiting"] b { color: #c99b3f; }
+.narrator-audio-status[data-phase="error"] b { color: #b4472f; }
+/* 声音未解锁时压在 Mac 屏幕上的点击提示，避免用户不知道为什么没声音 */
+.narrator-audio-hint {
+  position: absolute; left: 10px; right: 10px; top: 10px; height: 122px;
+  z-index: 20; display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 12, 16, .82); color: #fff; border: 1px solid #c99b3f;
+  border-radius: 6px; font: 700 13px/1.4 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  cursor: pointer; text-align: center; padding: 8px;
+}
+.narrator-audio-hint[hidden] { display: none; }
+.sig-head { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.sig-icon { color: var(--accent); font-size: 15px; }
+.mini-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ccc; margin-left: auto; }
+.mini-dot.on { background: #4f8a5b; }
+.mini-dot.warn { background: #c99b3f; }
+.mini-dot.err { background: #b4472f; }
+.state {
+  font-size: 30px; font-weight: 700; letter-spacing: .04em;
+  color: var(--up); margin: 8px 0 2px;
+}
+.state.down { color: var(--down); }
+.state.face-num { color: var(--face); font-variant-numeric: tabular-nums; }
+.state.clock-num { color: var(--accent); font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 26px; font-variant-numeric: tabular-nums; }
+.face-status { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.face-sim-hint { font-size: 11px; color: #c99b3f; margin-top: 6px; line-height: 1.4; }
+.diag-body .row button { padding: 4px 10px; font-size: 12px; }
+.privacy { font-size: 11px; color: #9a9488; margin-top: 12px; line-height: 1.5; }
+.stats { display: flex; gap: 28px; margin-top: 14px; }
+.stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.log { list-style: none; padding: 0; margin: 12px 0 0; max-height: 300px; overflow: auto; }
+.log li {
+  display: flex; gap: 12px; align-items: baseline;
+  border-top: 1px dashed var(--line); padding: 7px 0; font-size: 13px;
+}
+.log li:first-child { border-top: 0; }
+.log time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.tag { min-width: 48px; font-weight: 600; }
+.tag.down { color: var(--down); }
+.tag.up { color: var(--up); }
+.tag.face { color: var(--face); }
+.tag.info { color: var(--muted); font-weight: 400; }
+details { font-size: 13px; color: var(--muted); }
+summary { cursor: pointer; color: var(--ink); }
+code { background: #eeeae0; padding: 1px 5px; border-radius: 3px; }
+.note { font-size: 12px; color: var(--muted); }
+.back { color: var(--accent); font-size: 13px; text-decoration: none; }
+.back:hover { text-decoration: underline; }
+.modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+.module-item {
+  display: flex; flex-direction: column; gap: 4px;
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 14px 16px; text-decoration: none; color: var(--ink);
+  background: #fff;
+}
+a.module-item:hover { border-color: var(--accent); }
+.module-item.soon { background: #faf8f2; }
+.module-item b { font-size: 14px; }
+.module-item span { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.module-item em { font-size: 11px; font-style: normal; color: var(--accent); margin-top: 4px; }
+.module-item.soon em { color: #a09888; }
+.soon-title { font-size: 24px; color: var(--face); }
+.preview { display: grid; gap: 8px; margin-top: 12px; }
+.preview > div { display: flex; border-top: 1px dashed var(--line); padding-top: 8px; }
+.preview span { min-width: 88px; font-size: 13px; color: var(--muted); }
+.preview b { font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .signals { grid-template-columns: 1fr; } }
+
+/* 黄仁勋状态后半段：查阅黄仁勋新闻的浏览器动画（复用 news-room 模块样式，内嵌进 Mac 屏） */
+.news-browser {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column;
+  background: #eef2f4; color: #0d1b26;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  user-select: none; -webkit-user-select: none;
+}
+.news-bar {
+  height: 8px; flex: none; padding: 0 3px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: #dfe5e8; border-bottom: 1px solid #333;
+  font-size: 5px; font-weight: 700;
+}
+.news-dots { color: #a0a8ac; letter-spacing: 1px; }
+.news-mode { color: #16733c; letter-spacing: .04em; }
+.news-mode.manual { color: #a06a00; }
+.news-mode.live { color: #0a7d3a; font-weight: 800; }
+.news-url {
+  height: 6px; flex: none; padding: 0 3px;
+  background: #fafbfb; border-bottom: 1px solid #b8c0c4;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 4.5px; line-height: 5px; color: #55636b;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.news-page { flex: 1; min-height: 0; padding: 1px 3px; overflow: hidden; }
+.news-page.turn > * { animation: news-turn .2s ease-out both; }
+.news-page.turn .news-title { animation-delay: .02s; }
+.news-page.turn .news-summary { animation-delay: .04s; }
+@keyframes news-turn {
+  from { opacity: .25; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.news-kicker { font-size: 5px; line-height: 6px; font-weight: 700; color: #b33a2a; }
+.news-title {
+  font-size: 12px; line-height: 1.16; font-weight: 800; color: #0b1c2b;
+  margin: 1px 0 2px;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.news-summary {
+  font-size: 8px; line-height: 1.3; color: #2b2b2b;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.news-nav {
+  height: 8px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: #dfe5e8; border-top: 1px solid #999;
+  font-size: 5.5px; font-weight: 700; color: #263b4a;
+}

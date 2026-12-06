@@ -1,0 +1,348 @@
+/* Time Pavlov —— 史丹利寓言式房间场景（第一人称静态视角） */
+:root {
+  --wall: #d3d3d0;
+  --floor: #c6c6c2;
+  --ink: #f2f1ec;
+  --muted: #b9b8b1;
+  --yellow: #f2c51e;
+  --accent: #c4543a;
+  --green: #1d8a65;
+  --amber: #b6771a;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #161616;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 房间 ---------- */
+.room {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 620px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.ceiling {
+  position: absolute; inset: 0 0 auto 0; height: 15%;
+  background: linear-gradient(180deg, #4a4a4c 0%, #626264 55%, #555557 100%);
+  border-bottom: 3px solid #3a3a3c;
+}
+.ceil-light {
+  position: absolute; top: 22%; left: 62%; width: 120px; height: 12px;
+  background: #d8d8d0; border-radius: 2px; box-shadow: 0 6px 24px 8px rgba(255,255,220,.18);
+}
+.ceil-vent {
+  position: absolute; top: 18%; right: 12%; width: 150px; height: 26px;
+  background: repeating-linear-gradient(90deg,#3c3c3e 0 8px,#58585a 8px 12px);
+  border: 2px solid #333; border-radius: 3px; opacity: .85;
+}
+/* 房间只有一面后墙：从天花板一直铺到地面，左右不设墙 */
+.back-wall {
+  position: absolute; top: 15%; left: 0; right: 0; height: 41%;
+  background: linear-gradient(105deg,#dadad7 0%,#d0d0cd 45%,#bcbcb9 100%);
+  box-shadow: inset 0 14px 30px rgba(0,0,0,.12), inset 0 -8px 18px rgba(0,0,0,.08);
+}
+/* 墙脚线：陈设都贴着这条线摆放 */
+.baseboard {
+  position: absolute; top: 56%; left: 0; right: 0; height: 7px; z-index: 2;
+  background: linear-gradient(180deg,#9d9d99,#c4c4c0);
+  border-bottom: 1px solid #868682;
+}
+.floor {
+  position: absolute; inset: auto 0 0 0; height: 44%;
+  background:
+    repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0 1px,transparent 1px 70px),
+    linear-gradient(180deg,#b9b9b5 0%,#d2d2ce 100%);
+}
+.vignette {
+  position: absolute; inset: 0; pointer-events: none; z-index: 30;
+  background: radial-gradient(ellipse at 50% 46%,transparent 32%,rgba(0,0,0,.18) 70%,rgba(0,0,0,.62) 100%);
+}
+
+/* ---------- HUD ---------- */
+.hud { position: absolute; z-index: 12; }
+.hud-left {
+  top: 0; left: 0; padding: 18px 46px 16px 26px;
+  background: linear-gradient(100deg,rgba(0,0,0,.66) 0%,rgba(0,0,0,.28) 58%,transparent 100%);
+  text-shadow: 0 1px 4px rgba(0,0,0,.85);
+}
+.eyebrow { font-size: 10px; letter-spacing: .18em; color: #fff; opacity: .85; }
+h1 { font-size: 22px; font-weight: 600; margin: 4px 0 12px; letter-spacing: .02em; }
+.metrics { display: flex; gap: 16px; }
+.metric { display: flex; flex-direction: column; }
+.metric .k { font-size: 10px; color: #cfcec8; opacity: .8; }
+.metric .v { font-family: var(--mono); font-size: 20px; line-height: 1.2; }
+.metric .v.hl { color: #ffe08a; }
+.cue-note { font-size: 11px; color: #d5d4ce; opacity: .75; margin: 10px 0 0; }
+
+.hud-right {
+  top: 20px; right: 26px; width: 268px;
+  background: rgba(24,24,24,.82); border: 1px solid rgba(255,255,255,.14);
+  border-radius: 8px; padding: 12px 14px; backdrop-filter: blur(4px);
+}
+.result { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.result .k { font-size: 10px; color: #a9a8a2; }
+.result .v { font-family: var(--mono); font-size: 15px; margin-top: 2px; }
+.result .judge { font-size: 12px; font-weight: 600; margin-top: 3px; }
+.result.win .judge { color: #7fe0b4; }
+.result.fail .judge { color: #f0957e; }
+.ctl {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border-top: 1px solid rgba(255,255,255,.12); margin-top: 10px; padding-top: 9px;
+  font-size: 12px; cursor: pointer;
+}
+.ctl small { display: block; font-size: 10px; color: #a9a8a2; }
+.switch { position: relative; width: 36px; height: 20px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; inset: 0; background: #55554f; border-radius: 20px; transition: .2s; }
+.slider:before { content: ""; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+.switch input:checked + .slider { background: var(--green); }
+.switch input:checked + .slider:before { transform: translateX(16px); }
+.row { display: flex; gap: 8px; margin-top: 10px; }
+button.mini, a.mini {
+  display: inline-block; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.07);
+  border-radius: 6px; padding: 5px 10px; font-size: 11px; color: #eee; cursor: pointer;
+  font-family: inherit; text-decoration: none;
+}
+button.mini:hover, a.mini:hover { background: rgba(255,255,255,.16); }
+
+/* ---------- 陈设：消防箱嵌在墙上（可点击开门），其余贴后墙脚 ---------- */
+.hydrant {
+  position: absolute; right: 16%; top: 28%; width: 80px; z-index: 6;
+  cursor: pointer; filter: drop-shadow(0 4px 4px rgba(0,0,0,.3));
+}
+.firebox-case { position: relative; width: 80px; height: 100px; perspective: 700px; }
+.firebox-interior, .firebox-door { position: absolute; inset: 0; }
+.firebox-interior svg, .firebox-door svg { display: block; width: 100%; height: 100%; }
+.firebox-door {
+  transform-origin: right center;
+  transform-style: preserve-3d;
+  transition: transform .55s cubic-bezier(.2,.7,.3,1);
+}
+.firebox-door.open { transform: rotateY(115deg); }
+/* 门板双面：外侧灵堂麻将，内侧（开门后看到）小鹿玛丽；backface 隐藏保证翻转后正立 */
+.firebox-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.firebox-face-back { transform: rotateY(180deg); }
+.hydrant:hover .firebox-door { filter: brightness(1.08); }
+.long-table { position: absolute; left: 6%; bottom: 40%; width: 40%; max-width: 390px; z-index: 5; filter: drop-shadow(0 6px 6px rgba(0,0,0,.28)); }
+.long-table svg { width: 100%; display: block; }
+/* 土堆落在地板上，但贴近后墙脚（不是墙脚线本身）；给最右侧新陈设让位，整体左移 */
+/* 接触阴影已画在 SVG 内部；此处不再加整块 drop-shadow，否则底边会出现一条笔直阴影线 */
+/* 皮衣与土堆共用同一竖直中线 30%（right + translateX(50%)），整体左移 */
+.buried-gpu { position: absolute; right: 30%; bottom: 39%; width: 140px; z-index: 7; transform: translateX(50%); }
+.buried-gpu svg { width: 100%; display: block; }
+/* RTX 土堆正上方的后墙：素面深棕皮衣，敞开挂着；给最右侧新陈设让位，整体左移 */
+.leather-jacket {
+  position: absolute; right: 30%; top: 27%; width: 95px; z-index: 4;
+  transform: translateX(50%);
+  filter: drop-shadow(0 6px 5px rgba(0,0,0,.38));
+}
+.leather-jacket svg { display: block; width: 100%; }
+
+/* ---------- 最右侧墙：Abbey Road 斑马线海报 + 10.5 寸平板 + 地上四块长灰砖 ---------- */
+/* 海报 / 平板 / 斑马线三者共用同一竖直中线 7.5% */
+.abbey-poster {
+  position: absolute; right: 7.5%; top: 22%; width: 74px; height: 74px; z-index: 4;
+  transform: translateX(50%);
+  background: #111; border: 3px solid #2a2a2a; border-radius: 2px;
+  box-shadow: 0 5px 7px rgba(0,0,0,.42), inset 0 0 0 1px rgba(255,255,255,.08);
+}
+.abbey-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wall-tablet {
+  position: absolute; right: 7.5%; top: 40%; width: 72px; height: 54px; z-index: 4;
+  transform: translateX(50%);
+  background: #08080a; border: 2px solid #1c1c1f; border-radius: 5px; padding: 3px;
+  box-shadow: 0 6px 8px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.tablet-screen {
+  width: 100%; height: 100%; border-radius: 3px;
+  background: #050505;
+  box-shadow: inset 0 0 12px rgba(0,0,0,.6);
+  overflow: hidden;
+}
+.tablet-screen img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* 四块长灰砖斑马线：按地面透视画（平躺在地上、斜向墙边），下方是平铺的黄棕色土层 */
+.floor-zebra {
+  position: absolute; right: 7.5%; bottom: 38%; width: 148px; height: 86px; z-index: 3;
+  transform: translateX(50%);
+  pointer-events: none;
+}
+.floor-zebra svg { display: block; width: 100%; height: 100%; }
+
+/* ---------- 第一代 Macintosh（参考 1984 经典造型） ---------- */
+.mac {
+  position: absolute; left: 50%; top: 53%; transform: translate(-50%,-38%) scale(1.25);
+  transform-origin: 50% 88%;
+  width: 186px; z-index: 10; filter: drop-shadow(0 15px 11px rgba(0,0,0,.5));
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+.mac-rig { position: relative; z-index: 2; }
+.mac-body {
+  position: relative; width: 156px; height: 166px; margin: 0 auto;
+  background: linear-gradient(180deg,#f0eadb 0%,#e2dbc9 62%,#cfc7b4 100%);
+  border: 1px solid #b3ab97; border-radius: 6px;
+  box-shadow: inset 1px 1px 3px rgba(255,255,255,.65), inset -2px -2px 5px rgba(0,0,0,.1);
+}
+.mac-front { position: relative; z-index: 2; padding: 10px 10px 0; }
+.mac-screen {
+  position: relative; width: 100%; height: 122px;
+  background: #2bb4e0; border: 5px solid #d6cfbd; border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #3a3a38, inset 0 0 12px rgba(0,0,0,.32), 0 1px 2px rgba(0,0,0,.2);
+  overflow: hidden;
+}
+/* 古早 MacWrite 风格计时程序：整块屏幕就是一个程序窗口，没有可见按钮 */
+.mac-ui { position: absolute; inset: 0; font-family: var(--mono); font-size: 6px; color: #111; cursor: pointer; user-select: none; }
+.mac-menu {
+  position: absolute; top: 0; left: 0; right: 0; height: 9px;
+  background: #eef3f5; border-bottom: 1px solid #222;
+  display: flex; align-items: center; gap: 5px; padding: 0 4px;
+}
+.mac-window { position: absolute; top: 14px; left: 8px; right: 8px; bottom: 6px; background: #e7f6fb; border: 1px solid #222; }
+.mac-win-title { position: relative; background: #c9d4d8; border-bottom: 1px solid #222; padding: 1px 3px; font-weight: 700; }
+/* 黄色长条贴纸：贴上去遮住「Time Pavlov · 时间巴普洛夫」，手写体写着「数秒小天才」 */
+.pavlov-sticker {
+  position: absolute; left: -2px; right: -2px; top: -2px; height: 14px; z-index: 4;
+  display: flex; align-items: center; justify-content: center; white-space: nowrap;
+  background: linear-gradient(180deg,#ffe680 0%,#f7cf2e 55%,#e0ad00 100%);
+  color: #2a1e00; border: 1px solid #a87900; border-radius: 1px;
+  box-shadow: 0 2px 3px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.55);
+  font-family: "Segoe Print","Comic Sans MS","STKaiti","KaiTi",cursive;
+  font-size: 8px; font-weight: 700; letter-spacing: 1px;
+  opacity: 0; pointer-events: none;
+  transform: translateY(-28px) rotate(-12deg) scale(1.14);
+}
+/* B 页直达：贴纸已贴好；A 页切换：播放贴上去的动画 */
+.pavlov-sticker.stuck { opacity: 1; transform: rotate(-1.5deg); }
+.pavlov-sticker.sticking { animation: pavlov-stick .55s cubic-bezier(.2,1.2,.35,1) forwards; }
+@keyframes pavlov-stick {
+  0% { opacity: 0; transform: translateY(-28px) rotate(-12deg) scale(1.14); }
+  65% { opacity: 1; transform: translateY(2px) rotate(-.5deg) scale(1.03); }
+  100% { opacity: 1; transform: rotate(-1.5deg); }
+}
+.mac-win-body { padding: 5px; font-size: 7px; font-weight: 700; line-height: 1.6; }
+.mac-stopwatch .mac-win-body { padding: 2px 4px; font-size: 6px; line-height: 1.3; }
+.lap-head, .lap-row {
+  display: grid; grid-template-columns: 18px 1fr 42px; gap: 3px; align-items: center;
+}
+.lap-head { border-bottom: 1px solid #333; font-size: 5px; letter-spacing: .04em; }
+.lap-row { height: 9px; border-bottom: 1px dotted #9aa8ad; }
+.lap-row span:nth-child(2) { text-align: right; font-weight: 700; }
+.lap-row span:nth-child(3) { text-align: right; font-size: 5px; }
+.lap-row.hit { color: #0a7448; font-weight: 700; }
+.lap-list { height: 46px; overflow: hidden; }
+.lap-live { height: 10px; text-align: center; font-size: 8px; font-weight: 700; color: #b23b2a; }
+.mac-stopwatch .status {
+  display: flex; align-items: center; gap: 3px; font-size: 6px;
+  color: #111; background: transparent; border: 0; border-radius: 0; padding: 0;
+}
+.dot { width: 4px; height: 4px; border-radius: 50%; background: #777; flex: none; }
+.status.run .dot { background: #b8860b; }
+.status.run { color: #8a5b00; }
+.status.hit .dot { background: #0a7448; }
+.status.hit { color: #0a7448; }
+.lap-hint { font-size: 4.5px; color: #55646a; letter-spacing: .02em; white-space: nowrap; }
+.mac-chin { height: 31px; display: flex; align-items: center; justify-content: center; }
+.floppy { width: 56px; height: 6px; background: #c3bba7; border: 1px solid #a89f8c; border-radius: 2px; box-shadow: inset 0 1px 2px rgba(0,0,0,.18); }
+/* 房间中央落地的黑色木方：整块深色木头，Mac 立在它上面 */
+.mac-pedestal {
+  position: relative; z-index: 1; width: 186px; height: 72px; margin: -4px auto 0;
+  /* 正面平视的纯矩形木方：只靠明暗、边缘高光与内阴影做体积，不加斜角面 */
+  background:
+    linear-gradient(90deg,rgba(0,0,0,.46) 0%,rgba(0,0,0,.08) 7%,transparent 16%,transparent 84%,rgba(0,0,0,.1) 93%,rgba(0,0,0,.5) 100%),
+    linear-gradient(180deg,#3d3630 0%,#2a251f 12%,#201b17 46%,#151210 78%,#0d0b0a 100%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 7px);
+  border: 1px solid #0b0908;
+  border-top-color: rgba(255,255,255,.16);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.16),
+    inset 0 2px 3px rgba(0,0,0,.35),
+    inset 5px 0 9px rgba(0,0,0,.32),
+    inset -5px 0 9px rgba(0,0,0,.36),
+    inset 0 -9px 12px rgba(0,0,0,.62),
+    0 12px 10px rgba(0,0,0,.5);
+}
+/* Mac 压在木方顶面的接触阴影 */
+.mac-pedestal::before {
+  content: ""; position: absolute; left: 18%; right: 18%; top: -2px; height: 10px;
+  background: radial-gradient(ellipse at 50% 0%,rgba(0,0,0,.72),rgba(0,0,0,.26) 48%,transparent 78%);
+  filter: blur(2px); pointer-events: none;
+}
+/* 底部压暗，强调木方落在地面上 */
+.mac-pedestal::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background: linear-gradient(180deg,transparent,rgba(0,0,0,.45));
+  pointer-events: none;
+}
+.mac-desk {
+  position: absolute; top: 3px; left: 5px; right: 5px; height: 1px;
+  background: linear-gradient(90deg,transparent,rgba(255,255,255,.2) 10%,rgba(255,255,255,.12) 50%,rgba(255,255,255,.18) 90%,transparent);
+  box-shadow: 0 1px 0 rgba(0,0,0,.55);
+}
+/* 木方落地的接触阴影：明确它立在房间中央地面上 */
+.mac-ground-shadow {
+  position: absolute; z-index: 0; left: 50%; bottom: -11px; transform: translateX(-50%);
+  width: 210px; height: 19px; border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,.42) 0%, rgba(0,0,0,.18) 55%, transparent 78%);
+  filter: blur(3px);
+}
+
+/* ---------- 奖励与字幕 ---------- */
+.reward {
+  position: absolute; left: 50%; top: 16%; transform: translateX(-50%);
+  z-index: 18; width: min(420px,80vw); text-align: center;
+  background: rgba(18,18,18,.93); border: 1px solid #d8c98a;
+  border-radius: 8px; padding: 16px 22px; box-shadow: 0 12px 30px rgba(0,0,0,.5);
+}
+.reward[hidden] { display: none; }
+.reward-tag { font-size: 10px; letter-spacing: .16em; color: #ffe08a; }
+.reward p { margin: 8px 0 0; font-size: 15px; line-height: 1.7; color: #f2f1ec; }
+.subtitle {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+  z-index: 20; display: flex; gap: 10px; align-items: flex-start;
+  width: max-content; max-width: 82vw; min-height: 40px; padding: 9px 18px;
+  background: rgba(0,0,0,.78); border-radius: 3px; color: #fff; font-size: 15px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.4);
+}
+.voice-tag {
+  flex: none; background: var(--amber); color: #fff; border-radius: 4px;
+  padding: 0 7px; font-size: 11px; font-weight: 600; line-height: 1.9;
+}
+
+/* ---------- 开场 ---------- */
+.intro {
+  position: fixed; inset: 0; z-index: 999; background: rgba(10,10,10,.90);
+  display: grid; place-items: center; padding: 24px;
+}
+.intro[hidden] { display: none; }
+.intro-card { max-width: 620px; text-align: center; color: #fff; }
+.intro-card .voice-tag { display: inline-block; background: var(--accent); }
+.intro-line { font-size: 26px; font-weight: 600; line-height: 1.6; margin: 22px 0 10px; }
+.intro-hint { font-size: 13px; color: #b9b5ab; margin: 0; }
+
+@media (max-width: 900px) {
+  .mac { width: 145px; }
+  .hud-right { width: 220px; right: 12px; }
+  .hud-left { left: 12px; }
+  .buried-gpu { width: 100px; right: 30%; }
+  .leather-jacket { width: 70px; }
+  .long-table { left: 5%; width: 46%; }
+  .abbey-poster { width: 58px; height: 58px; }
+  .wall-tablet { width: 58px; height: 44px; }
+  .floor-zebra { width: 110px; }
+}
+@media (max-width: 640px) {
+  .hud-right { top: auto; bottom: 74px; right: 10px; width: 190px; }
+  .hud-left h1 { font-size: 17px; }
+  .metrics { gap: 8px; }
+  .mac { width: 125px; transform: translate(-50%,-30%) scale(1.25); transform-origin: 50% 88%; }
+  .buried-gpu, .long-table, .hydrant, .leather-jacket, .abbey-poster, .wall-tablet, .floor-zebra { display: none; }
+}

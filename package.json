@@ -1,0 +1,9 @@
+{
+  "name": "stanley",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Button + Face 接收页（Vercel 部署入口，实际前端在 web/）",
+  "scripts": {
+    "build": "npm --prefix web run build"
+  }
+}

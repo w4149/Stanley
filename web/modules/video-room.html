@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac 放映室</title>
+<link rel="stylesheet" href="/modules/pavlov.css">
+<link rel="stylesheet" href="/modules/video-room.css">
+</head>
+<body>
+
+<main class="room video-room">
+  <!-- 共用房间场景（墙/地板/陈设/Mac 外壳与木方）由 roomScene.ts 注入 -->
+  <div id="roomMount"></div>
+
+  <div class="hud hud-left video-hud">
+    <div class="eyebrow">EXTENSION MODULE · MAC SCREEN</div>
+    <h1>Mac 放映室</h1>
+    <p class="video-note" id="videoMeta">1984 年乔布斯展示第一台 Mac · 本地视频</p>
+    <p class="cue-note video-mode" id="videoMode">无人操作 · 20% 小音量循环播放中（点击画面可调整音量）</p>
+  </div>
+
+  <a class="mini video-back" href="/">← 三信号接收页</a>
+
+
+  <a class="mini video-back" href="/">← 三信号接收页</a>
+
+</main>
+
+<template id="screenTemplate">
+            <video id="macVideo" class="mac-video" controls preload="metadata" playsinline poster="/modules/1984-mac-poster.jpg">
+              <source src="/modules/1984-mac.mp4" type="video/mp4">
+              你的浏览器不支持 HTML5 视频。
+            </video></template>
+
+<script type="module" src="/modules/video-room.ts"></script>
+</body>
+</html>

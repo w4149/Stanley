@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>扩展模块 · 敬请期待</title>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<div class="wrap">
+  <p class="sub"><a href="/" class="back">← 返回三信号接收页</a></p>
+  <h1 id="modName">扩展模块</h1>
+  <p class="sub" id="modDesc">模块说明</p>
+
+  <div class="card">
+    <div class="state soon-title">敬请期待</div>
+    <p class="privacy">该模块的独立页面已就位，具体玩法由后续需求提供。现在可以在下方确认它已能只读订阅主体的三路信号。</p>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <strong>只读信号预览</strong>
+      <span class="note">来自主页面 · 不可修改</span>
+    </div>
+    <div class="preview">
+      <div><span>微动开关</span><b id="pvButton">等待主页面…</b></div>
+      <div><span>人脸数量</span><b id="pvFace">等待主页面…</b></div>
+      <div><span>本机时间</span><b id="pvTime">等待主页面…</b></div>
+    </div>
+    <div id="pvAt" class="privacy"></div>
+  </div>
+</div>
+<script type="module" src="/modules/coming-soon.ts"></script>
+</body>
+</html>

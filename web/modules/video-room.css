@@ -1,0 +1,57 @@
+/* Mac 放映室：复用 pavlov.css 的房间陈设，只把 Mac 屏幕改成视频播放器 */
+
+.video-room .mac-screen {
+  height: 122px;
+  background: #050505;
+  border-width: 5px;
+}
+
+.video-room .mac-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #050505;
+}
+
+.video-room .video-hud {
+  padding-right: 28px;
+}
+
+.video-room .video-hud h1 {
+  margin-bottom: 6px;
+}
+
+.video-room .video-note {
+  font-size: 11px;
+  color: #d5d4ce;
+  opacity: .8;
+  margin: 6px 0 0;
+}
+
+.video-room .video-mode {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #b9d7b0;
+}
+
+.video-room [data-video-mode="manual"] .video-mode {
+  color: #e8c98a;
+}
+
+.video-room .video-back {
+  position: absolute;
+  z-index: 12;
+  top: 20px;
+  right: 26px;
+}
+
+@media (max-width: 900px) {
+  .video-room .mac-screen { height: 80px; }
+  .video-room .video-back { right: 12px; }
+}
+
+@media (max-width: 640px) {
+  .video-room .mac-screen { height: 65px; }
+  .video-room .video-back { top: auto; bottom: 20px; right: 10px; }
+}

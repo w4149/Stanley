@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>时间巴普洛夫</title>
+<link rel="stylesheet" href="/modules/pavlov.css">
+</head>
+<body>
+
+<!-- 开场：文字语音说「搞错了」，随后自动换页 -->
+<div class="intro" id="intro" hidden>
+  <div class="intro-card">
+    <div class="voice-tag">语音</div>
+    <p class="intro-line" id="introVoice"></p>
+    <p class="intro-hint">即将切换到「数秒小天才」…</p>
+  </div>
+</div>
+
+<main class="room">
+  <!-- 共用房间场景（墙/地板/陈设/Mac 外壳与木方）由 roomScene.ts 注入 -->
+  <div id="roomMount"></div>
+
+  <!-- 左上 HUD -->
+  <div class="hud hud-left">
+    <div class="eyebrow">EXTENSION MODULE · TIME PAVLOV</div>
+    <h1 id="gameTitle">时间巴普洛夫</h1>
+    <div class="metrics">
+      <div class="metric"><span class="k">轮次 / 尝试</span><span class="v" id="mAttempts">0</span></div>
+      <div class="metric"><span class="k">命中 / 秘密</span><span class="v hl" id="mHits">0</span></div>
+      <div class="metric"><span class="k">命中率</span><span class="v" id="mRate">—</span></div>
+    </div>
+    <p class="cue-note" id="cueNote">输入：点击 Mac 屏幕 / 空格键 / ESP32 微动开关</p>
+  </div>
+
+  <!-- 右上 HUD：结果与工具 -->
+  <div class="hud hud-right">
+    <div class="result" id="result">
+      <div><div class="k">用时</div><div class="v" id="rTime">—</div></div>
+      <div><div class="k">偏差</div><div class="v" id="rErr">—</div></div>
+      <div><div class="k">判定</div><div class="judge" id="rJudge">等待尝试</div></div>
+    </div>
+    <label class="ctl" for="swGuide">
+      <span>训练模式 <small>显示实时秒数</small></span>
+      <span class="switch"><input type="checkbox" id="swGuide"><span class="slider"></span></span>
+    </label>
+    <div class="row">
+      <button class="mini" id="btnReset" type="button">清空统计</button>
+      <a class="mini" href="/">← 三信号接收页</a>
+    </div>
+  </div>
+
+  <!-- 奖励：命中后弹出的秘密 -->
+  <div class="reward" id="reward" hidden>
+    <div class="reward-tag">解锁的秘密</div>
+    <p id="secretText"></p>
+  </div>
+
+  <!-- 史丹利风格底部字幕条 -->
+  <div class="subtitle" id="voiceBar">
+    <span class="voice-tag">旁白</span>
+    <span id="voiceText"></span>
+  </div>
+</main>
+
+<template id="screenTemplate">
+            <!-- 古早 MacWrite 风格的计时程序：不显示按钮，只列出每一次的用时 -->
+            <div class="mac-ui">
+              <div class="mac-menu"><span>File</span><span>Edit</span><span>Search</span><span>View</span><span>Special</span></div>
+              <div class="mac-window mac-stopwatch">
+                <div class="mac-win-title"><span class="mac-title-text">Time Pavlov · 时间巴普洛夫</span><div class="pavlov-sticker" id="pavlovSticker" aria-hidden="true">数秒小天才</div></div>
+                <div class="mac-win-body">
+                  <div class="lap-head"><span>NO.</span><span>TIME</span><span>JUDGE</span></div>
+                  <div class="lap-list" id="lapList"></div>
+                  <div class="lap-live" id="lapLive"></div>
+                  <div class="status" id="status"><span class="dot"></span><span id="statusText">待机 · 等待第一拍</span></div>
+                  <div class="lap-hint" id="lapHint">READY · CLICK SCREEN / SPACE / ESP32</div>
+                </div>
+              </div>
+            </div>
+</template>
+
+<script type="module" src="/modules/pavlov.ts"></script>
+</body>
+</html>

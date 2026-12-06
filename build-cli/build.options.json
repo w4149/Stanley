@@ -1,0 +1,9 @@
+{
+  "additionalFiles": "",
+  "compiler.optimization_flags": "-Os",
+  "customBuildProperties": "",
+  "fqbn": "esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,CDCOnBoot=default,UploadMode=default,USBMode=hwcdc,UploadSpeed=921600",
+  "hardwareFolders": "D:\\Arduino15\\packages\\esp32\\hardware\\esp32\\3.3.10-cn,D:\\Arduino15\\packages\\esp32\\hardware\\esp32\\3.3.10-cn",
+  "otherLibrariesFolders": "C:\\Users\\Wang\\Documents\\Arduino\\libraries",
+  "sketchLocation": "D:\\Trae_Code\\Project\\ESP32S3-Button-WiFi\\firmware\\button_wifi"
+}

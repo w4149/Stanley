@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>摄像头诊断</title>
+<style>
+  body{font:14px/1.6 system-ui,sans-serif;margin:24px;color:#222;background:#fff}
+  h1{font-size:18px;font-weight:500;margin:0 0 12px}
+  video{width:640px;max-width:100%;height:auto;background:#000;border:1px solid #ccc;border-radius:8px}
+  .bar{padding:10px 14px;border-radius:8px;margin:12px 0;background:#eef6ff;border:1px solid #b5d4f4}
+  .err{background:#fcebeb;border-color:#f7c1c1;color:#791f1f}
+  .ok{background:#e1f5ee;border-color:#9fe1cb;color:#085041}
+  button{font:14px system-ui,sans-serif;padding:6px 12px;margin:0 6px 6px 0;cursor:pointer}
+  pre{white-space:pre-wrap;background:#f7f7f7;padding:12px;border-radius:8px}
+  li{margin:2px 0}
+</style>
+</head>
+<body>
+<h1>摄像头诊断 · 直接看画面</h1>
+<div id="status" class="bar">正在启动摄像头…</div>
+<div id="trackInfo" class="bar">轨道状态：等待中</div>
+<video id="v" autoplay playsinline muted></video>
+<div style="margin:12px 0">
+  <button onclick="retry('hd')">1280×720</button>
+  <button onclick="retry('vga')">640×480</button>
+  <button onclick="retry('lowfps')">720p @15fps</button>
+  <button onclick="retry('default')">浏览器默认配置</button>
+</div>
+<ul>
+  <li>这个页面<b>只在本机显示画面</b>，不上传、不录制。</li>
+  <li>如果提示「被占用」，请先关掉其他所有使用摄像头的标签页，再刷新本页。</li>
+  <li>「帧间差」持续为 0.0 代表画面完全静止；轨道 muted 代表驱动没有送出帧。</li>
+</ul>
+<pre id="stats"></pre>
+<script>
+const v = document.getElementById('v');
+const status = document.getElementById('status');
+const stats = document.getElementById('stats');
+const trackInfo = document.getElementById('trackInfo');
+let lastFrame = null;
+let stream = null;
+let track = null;
+let timer = null;
+let generation = 0;
+
+const CONFIGS = {
+  hd: { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+  vga: { video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
+  lowfps: { video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 15 } }, audio: false },
+  default: { video: true, audio: false },
+};
+
+function fail(name, msg) {
+  status.className = 'bar err';
+  status.textContent = '摄像头启动失败：' + name + ' · ' + msg;
+}
+
+function stop() {
+  generation++;
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; track = null; }
+  v.srcObject = null;
+  clearTimeout(timer);
+}
+
+function retry(key) {
+  stop();
+  lastFrame = null;
+  stats.textContent = '';
+  start(CONFIGS[key]);
+}
+
+async function start(cfg) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    fail('不支持', '需要 localhost 或 HTTPS');
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia(cfg);
+    track = stream.getVideoTracks()[0];
+    v.srcObject = stream;
+    await v.play();
+    status.className = 'bar ok';
+    status.textContent = '摄像头已打开 · ' + v.videoWidth + ' × ' + v.videoHeight;
+    track.onmute = () => {
+      trackInfo.className = 'bar err';
+      trackInfo.textContent = '轨道被静音（muted）：驱动没有送出画面帧';
+    };
+    track.onunmute = () => {
+      trackInfo.className = 'bar ok';
+      trackInfo.textContent = '轨道恢复（unmuted）';
+    };
+    track.onended = () => {
+      trackInfo.className = 'bar err';
+      trackInfo.textContent = '轨道已结束（ended）';
+    };
+    updateTrack();
+    sample(generation);
+  } catch (e) {
+    fail(e.name || 'Error', e.message || '');
+  }
+}
+
+function updateTrack() {
+  if (!track) return;
+  const s = track.getSettings();
+  trackInfo.textContent = '轨道状态: ' + track.readyState
+    + ' · muted=' + track.muted
+    + ' · enabled=' + track.enabled
+    + ' · 实际=' + (s.width || '?') + '×' + (s.height || '?')
+    + ' · 帧率=' + (s.frameRate || '?');
+}
+
+function sample(gen) {
+  if (gen !== generation) return;
+  if (!v.videoWidth) { timer = setTimeout(() => sample(gen), 500); return; }
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 36;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(v, 0, 0, 64, 36);
+  const d = x.getImageData(0, 0, 64, 36).data;
+  let sum = 0, mn = 255, mx = 0, lit = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const l = (d[i] + d[i + 1] + d[i + 2]) / 3;
+    sum += l; if (l < mn) mn = l; if (l > mx) mx = l; if (l > 12) lit++;
+  }
+  const mean = sum / (d.length / 4);
+  const ratio = lit / (d.length / 4);
+  let changed = '-';
+  if (lastFrame) {
+    let diff = 0;
+    for (let i = 0; i < d.length; i += 4) diff += Math.abs(d[i] - lastFrame[i]);
+    changed = (diff / (d.length / 4)).toFixed(1);
+  }
+  lastFrame = new Uint8ClampedArray(d);
+  stats.textContent =
+    '平均亮度: ' + mean.toFixed(1) + '/255\n' +
+    '最暗/最亮: ' + mn.toFixed(1) + ' / ' + mx + '\n' +
+    '非黑像素比例: ' + (ratio * 100).toFixed(1) + '%\n' +
+    '与上次采样的像素差: ' + changed + '\n' +
+    '视频尺寸: ' + v.videoWidth + ' × ' + v.videoHeight;
+  updateTrack();
+  timer = setTimeout(() => sample(gen), 1000);
+}
+
+start(CONFIGS.hd);
+</script>
+</body>
+</html>

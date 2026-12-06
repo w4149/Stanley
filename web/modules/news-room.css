@@ -1,0 +1,86 @@
+/* 黄仁勋新闻模块：房间场景共用 pavlov.css，这里只管 Mac 屏幕里的浏览器与 HUD */
+.news-room .mac-screen { background: #eef2f4; }
+
+/* ---------- Mac 屏幕里的新闻浏览器 ---------- */
+.news-browser {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column;
+  background: #eef2f4; color: #0d1b26;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.news-bar {
+  height: 8px; flex: none; padding: 0 3px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: #dfe5e8; border-bottom: 1px solid #333;
+  font-size: 5px; font-weight: 700;
+}
+.news-dots { color: #a0a8ac; letter-spacing: 1px; }
+.news-mode { color: #16733c; letter-spacing: .04em; }
+.news-mode.manual { color: #a06a00; }
+.news-mode.live { color: #0a7d3a; font-weight: 800; }
+.news-url {
+  height: 6px; flex: none; padding: 0 3px;
+  background: #fafbfb; border-bottom: 1px solid #b8c0c4;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 4.5px; line-height: 5px; color: #55636b;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.news-page { flex: 1; min-height: 0; padding: 1px 3px; overflow: hidden; }
+/* 换页时轻微向上滚入，模拟自动翻阅 */
+.news-page.turn > * { animation: news-turn .2s ease-out both; }
+.news-page.turn .news-title { animation-delay: .02s; }
+.news-page.turn .news-summary { animation-delay: .04s; }
+@keyframes news-turn {
+  from { opacity: .25; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.news-kicker { font-size: 5px; line-height: 6px; font-weight: 700; color: #b33a2a; }
+.news-title {
+  font-size: 12px; line-height: 1.16; font-weight: 800; color: #0b1c2b;
+  margin: 1px 0 2px;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.news-summary {
+  font-size: 8px; line-height: 1.3; color: #2b2b2b;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.news-nav {
+  height: 8px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: #dfe5e8; border-top: 1px solid #999;
+  font-size: 5.5px; font-weight: 700; color: #263b4a;
+}
+
+/* ---------- HUD：完整正文与来源，方便细读 ---------- */
+.news-hud { max-width: 430px; padding-right: 20px; }
+.news-current {
+  margin-top: 10px; padding: 8px 10px;
+  background: rgba(0,0,0,.48); border-left: 3px solid #f2c51e; border-radius: 3px;
+}
+.news-current-kicker { font-size: 10px; color: #ffe08a; letter-spacing: .04em; }
+.news-current-title { font-size: 16px; font-weight: 700; line-height: 1.4; margin: 4px 0 6px; }
+.news-current-summary { font-size: 12px; line-height: 1.6; color: #e6e5df; margin: 0 0 7px; }
+.news-source-link { font-size: 11px; color: #8fd0ff; text-decoration: none; }
+.news-source-link:hover { text-decoration: underline; }
+.news-list-hud { top: 20px; width: 300px; }
+.news-list-title { font-size: 11px; letter-spacing: .12em; color: #aaa; margin-bottom: 6px; }
+.news-item {
+  display: block; width: 100%; text-align: left;
+  border: 1px solid transparent; border-radius: 4px;
+  background: transparent; color: #e2e1db; font: inherit; font-size: 11px;
+  line-height: 1.4; padding: 5px 7px; cursor: pointer;
+}
+.news-item:hover { background: rgba(255,255,255,.09); }
+.news-item.active { border-color: #f2c51e; color: #ffe08a; background: rgba(242,197,30,.12); }
+.news-item span { display: block; font-size: 9px; color: #9c9b95; }
+.news-list-more { font-size: 9px; color: #9c9b95; padding: 4px 7px; }
+.news-back { position: absolute; right: 26px; bottom: 22px; z-index: 14; }
+
+@media (max-width: 900px) {
+  .news-hud { max-width: 330px; }
+  .news-list-hud { width: 230px; }
+}
+@media (max-width: 640px) {
+  .news-list-hud { display: none; }
+}

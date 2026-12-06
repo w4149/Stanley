@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>旁白房间 · 开关 + 人脸 + 时间 · 三信号</title>
+<link rel="stylesheet" href="/modules/pavlov.css">
+<link rel="stylesheet" href="/modules/video-room.css">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="narrator-main-room">
+
+<!-- 房间场景常驻；三路信号卡与模块入口收进下方折叠面板，主体视觉只有房间 -->
+<main class="room video-room narrator-room" id="roomMount"></main>
+
+<!-- Mac 屏幕的八种内容由 narrator.ts 直接注入 -->
+<template id="videoScreen">
+  <video id="macVideo" class="mac-video" controls preload="metadata" playsinline poster="/modules/1984-mac-poster.jpg">
+    <source src="/modules/1984-mac.mp4" type="video/mp4">
+    你的浏览器不支持 HTML5 视频。
+  </video>
+</template>
+<template id="textScreen">
+  <div class="narr-win">
+    <div class="narr-menubar"><span>File</span><span>Edit</span><span>Special</span><span class="narr-menu-right">旁白</span></div>
+    <div class="narr-title" id="narrTitle">旁白</div>
+    <div class="narr-body" id="narrLine">……</div>
+    <div class="narr-status" id="narrStatus">WAITING</div>
+  </div>
+</template>
+<!-- 状态三：古早 Turbo Pascal 蓝屏，逐字敲代码 → 编译 → 运行 Hello, World! -->
+<template id="pascalScreen">
+  <div class="tp-win" id="tpWin">
+    <div class="tp-menubar"><span>☰ File</span><span>Edit</span><span>Run</span><span>Compile</span><span>Debug</span><span>Help</span></div>
+    <div class="tp-editor-wrap" id="tpEditorWrap">
+      <div class="tp-gutter" id="tpGutter">1</div>
+      <pre class="tp-editor" id="tpEditor"></pre>
+    </div>
+    <div class="tp-output" id="tpOutput" hidden></div>
+    <div class="tp-status" id="tpStatus">Line 1  Col 1  Insert  NORMAL</div>
+    <div class="tp-keys"><span>F1 Help</span><span>F2 Save</span><span>F3 Open</span><span>F8 Run</span><span>F9 Compile</span><span>F10 Menu</span></div>
+  </div>
+</template>
+<!-- 状态六：完整播放 B 站《明天会更好》MV（本地副本，避免外链播放器在 Mac 小屏里被压扁） -->
+<template id="mvScreen">
+  <video id="macMv" class="mac-video" src="/modules/tomorrow-mv.mp4" controls preload="metadata" playsinline poster="/modules/tomorrow-mv-poster.jpg">
+    你的浏览器不支持 HTML5 视频。
+  </video>
+</template>
+<!-- 状态七：古早关机动画（进度条 → 黑屏安全关机提示）→ 贴上黄色手写贴纸 -->
+<template id="shutdownScreen">
+  <div class="sd-win" id="sdWin">
+    <div class="sd-menubar"><span>☰ File</span><span>Edit</span><span>Special</span><span class="sd-right">Shut Down</span></div>
+    <div class="sd-stage">
+      <div class="sd-dialog" id="sdDialog">
+        <div class="sd-title">正在关闭系统…</div>
+        <div class="sd-bar"><i id="sdBar"></i></div>
+        <div class="sd-step" id="sdStep">正在保存桌面设置…</div>
+      </div>
+      <div class="sd-safe" id="sdSafe">现在可以安全地关闭计算机了。</div>
+    </div>
+    <div class="sd-sticker" id="sdSticker">自闭中，不用关心，一会就好。</div>
+    <div class="sd-status" id="sdStatus">Shutting down…</div>
+  </div>
+</template>
+<!-- 按钮状态：古早心电监护仪，波形持续循环滚动 -->
+<template id="ecgScreen">
+  <div class="ecg-win" id="ecgWin">
+    <div class="ecg-menubar"><span>☰ File</span><span>Edit</span><span class="ecg-right">Cardio</span></div>
+    <div class="ecg-head"><span>PATIENT 01</span><span>ECG · LEAD II</span></div>
+    <div class="ecg-scope">
+      <div class="ecg-grid"></div>
+      <svg class="ecg-svg" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
+        <g class="ecg-scroll">
+          <path d="M0 50 H16 L22 50 L28 38 L34 76 L40 22 L46 56 L52 50 H100 H116 L122 50 L128 38 L134 76 L140 22 L146 56 L152 50 H200 H216 L222 50 L228 38 L234 76 L240 22 L246 56 L252 50 H300 H316 L322 50 L328 38 L334 76 L340 22 L346 56 L352 50 H400" />
+        </g>
+      </svg>
+      <div class="ecg-sweep"></div>
+    </div>
+    <div class="ecg-foot"><span id="ecgBeat">♥ 72 BPM</span><span>● REC</span></div>
+  </div>
+</template>
+
+<!-- 告别曲后半段：BV1Vz4y1H77a 前 4 分 19 秒的本地副本 -->
+<template id="farewellScreen">
+  <video id="macFarewellVideo" class="mac-video" src="/modules/farewell-video.mp4" controls preload="metadata" playsinline poster="/modules/farewell-video-poster.jpg">
+    你的浏览器不支持 HTML5 视频。
+  </video>
+</template>
+<!-- 核弹发射：古早发射控制台，按钮7 播完后 10s 内再按键进入 -->
+<template id="nukeScreen">
+  <div class="nuke-win" id="nukeWin">
+    <div class="nuke-menubar"><span>☰ SYSTEM</span><span>DEFCON 1</span><span class="nuke-right">LAUNCH CONTROL</span></div>
+    <div class="nuke-scope">
+      <div class="nuke-radar"></div>
+      <div class="nuke-cross">＋</div>
+      <div class="nuke-missile"></div>
+      <div class="nuke-flash"></div>
+    </div>
+    <div class="nuke-status"><span id="nukeClock">T+00s</span><span>TARGET LOCKED</span></div>
+    <div class="nuke-bar"><i></i></div>
+    <div class="nuke-foot">SYSTEM ARMED · PRESS TO LAUNCH</div>
+  </div>
+</template>
+<!-- 倒数三十秒：纯黑屏，不显示任何数字；整段录音播完即进入「时钟技术」 -->
+<template id="countdownScreen">
+  <div class="cd-win" id="cdWin"></div>
+</template>
+<!-- 时钟技术：直接用用户提供的放映室桌面截图（含右上那台蓝色设备与按钮），不做重绘 -->
+<template id="clockTechScreen">
+  <img class="ct-shot" src="/narration/clock-technology-screen.png" alt="时钟技术" />
+</template>
+<!-- 艾比路：用户提供的披头士 Abbey Road 封面截图 -->
+<template id="abbeyScreen">
+  <img class="still-shot" src="/narration/abbey-road-screen.png" alt="艾比路" />
+</template>
+<!-- 灵堂麻将：用户提供的报纸讣告页截图 -->
+<template id="mahjongScreen">
+  <img class="still-shot" src="/narration/lingtang-mahjong-screen.png" alt="灵堂麻将" />
+</template>
+<!-- 黄仁勋：用户提供的皮衣/沙堆截图，竖图完整显示，不做重绘 -->
+<template id="huangScreen">
+  <img class="hr-shot" src="/narration/huang-renxun-screen.png" alt="黄仁勋" />
+</template>
+<!-- 黄仁勋后半段：查阅黄仁勋新闻的浏览器动画（复用 news-room 模块，50 条离线新闻自动翻页循环） -->
+<template id="huangNewsScreen">
+  <div class="news-browser">
+    <div class="news-bar"><span class="news-dots">● ● ●</span><span>黄仁勋新闻 · News</span><span class="news-mode" id="huangNewsMode">AUTO</span></div>
+    <div class="news-url" id="huangNewsUrl"></div>
+    <div class="news-page">
+      <div class="news-kicker" id="huangNewsKicker"></div>
+      <div class="news-title" id="huangNewsTitle"></div>
+      <div class="news-summary" id="huangNewsSummary"></div>
+    </div>
+    <div class="news-nav" id="huangNewsNav"></div>
+  </div>
+</template>
+<!-- 人类简史快速看：fable_storyboard_128x32 本地副本，1x→2x→4x→8x→16x -->
+<template id="fastHistoryScreen">
+  <video id="macFastHistory" class="mac-video" src="/modules/human-history-fast.mp4" controls preload="metadata" playsinline poster="/modules/human-history-fast-last.jpg">
+    你的浏览器不支持 HTML5 视频。
+  </video>
+</template>
+<!-- 你喜欢人类吗：B 站 BV1sLWwzWENF 前 1 分 28 秒的本地副本 -->
+<template id="likeHumansScreen">
+  <video id="macLikeHumans" class="mac-video" src="/modules/like-humans-video.mp4" controls preload="metadata" playsinline poster="/modules/like-humans-poster.jpg">
+    你的浏览器不支持 HTML5 视频。
+  </video>
+</template>
+
+<!-- 极简控制条：连接 / 摄像头 / 声音；不影响房间视觉 -->
+<div class="room-bar" id="roomBar">
+  <span class="room-dot" id="dot"></span>
+  <span class="room-status" id="status">尚未连接</span>
+  <button id="connect" class="primary">连接</button>
+  <button id="disconnect" disabled>断开</button>
+  <button id="camStart">开摄像头</button>
+  <button id="camStop" disabled>关</button>
+  <button id="narratorSound">开启声音</button>
+  <button id="guestModeBtn" title="游客模式（快捷键 G）：隐藏控制条与诊断面板并全屏显示">游客模式 G</button>
+  <span id="narratorChapter" class="room-chapter">等待无人条件</span>
+</div>
+
+<!-- 隐藏的采集/诊断 DOM：保留全部 id，让三路信号逻辑与老验证照常工作 -->
+<div class="room-diag" id="diagWrap">
+  <details id="diagDetails">
+    <summary>信号与模块（诊断）</summary>
+    <div class="diag-body">
+      <div id="envinfo" class="envinfo"></div>
+
+      <div class="signals">
+        <div class="card signal">
+          <div class="sig-head"><span class="sig-icon">▸</span> 微动开关 <span id="btnDot" class="mini-dot"></span></div>
+          <div id="state" class="state">松开</div>
+          <div class="stats">
+            <div class="stat"><b id="count">0</b><span>按下次数</span></div>
+            <div class="stat"><b id="last">—</b><span>最近事件</span></div>
+          </div>
+          <div class="row" style="margin-top:14px">
+            <button id="selftest">自检 T</button>
+            <button id="reset">复位 R</button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button id="btnSim" title="模拟一次按钮按下+松开（无需硬件）">模拟按下</button>
+          </div>
+          <div class="face-sim-hint" id="btnSimHint">调试用：不需 ESP32，点「模拟按下」等同真实按键（含旁白触发）。</div>
+        </div>
+
+        <div class="card signal">
+          <div class="sig-head"><span class="sig-icon">◉</span> 人脸数量 <span id="faceDot" class="mini-dot"></span></div>
+          <div id="faceCount" class="state face-num">—</div>
+          <div class="face-status" id="faceStatus">摄像头未开启</div>
+          <div class="cam-preview-wrap">
+            <video id="camPreview" class="cam-preview" autoplay playsinline muted></video>
+            <span id="camPreviewTag" class="cam-preview-tag">预览未开启</span>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <select id="camDevice" title="人脸检测使用的摄像头"><option value="">自动（优先外接摄像头）</option></select>
+            <button id="camRefresh" title="重新枚举摄像头">刷新设备</button>
+          </div>
+          <div class="face-status" id="camDeviceLabel">摄像头设备：默认（优先外接）</div>
+          <div class="row" style="margin-top:10px">
+            <button id="faceMinus" title="模拟人数减 1">− 1</button>
+            <button id="facePlus" title="模拟人数加 1">+ 1</button>
+            <button id="faceReal" title="恢复摄像头真实检测">恢复真实</button>
+          </div>
+          <div class="face-sim-hint">调试用：模拟注入会暂停真实检测，点「恢复真实」还原。</div>
+          <div class="privacy">摄像头画面仅在<b>本诊断面板本机预览</b>，不上传、不录制；旁白只使用人数。</div>
+        </div>
+
+        <div class="card signal">
+          <div class="sig-head"><span class="sig-icon">◷</span> 本机时间 <span id="clockDot" class="mini-dot on"></span></div>
+          <div id="clock" class="state clock-num">--:--:--</div>
+          <div class="face-status" id="clockDate">读取本机时钟…</div>
+          <div class="privacy">取自电脑系统时钟，每秒刷新，仅本地显示，不写入事件日志。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <strong>WebSocket 地址</strong>
+        </div>
+        <div class="row">
+          <input id="url" type="text" value="" spellcheck="false" placeholder="走本地代理（默认）">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><strong>扩展模块</strong></div>
+        <div id="moduleList" class="modules"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <strong>事件日志</strong>
+          <button id="clear">清空日志</button>
+        </div>
+        <ul id="log" class="log"></ul>
+      </div>
+
+      <div class="card">
+        <details>
+          <summary>接线与现场提示</summary>
+          <p><code>GPIO14</code> 接微动开关一端，开关另一端接 <code>GND</code>。内部上拉，不需要外接电阻。按下为低电平。</p>
+          <p>电脑和 ESP32 连<strong>同一个家里 WiFi</strong>（2.4G），再点「连接」。ESP32 用静态 IP <code>192.168.8.50</code>。</p>
+          <p>若 ESP32 没连上家里 WiFi，可改连回退热点 <code>BUTTON-S3CAM</code>，同时把 <code>vite.config.ts</code> 的 proxy target 改成 <code>ws://192.168.4.1:81</code> 并重启服务。</p>
+          <p>必须通过 <code>http://127.0.0.1:5177</code> 打开（localhost 才能用摄像头，且代理只在开发服务器生效）。</p>
+        </details>
+      </div>
+
+      <div class="card" id="narratorCard">
+        <div class="narrator-top">
+          <div><strong>旁白状态</strong></div>
+        </div>
+        <div id="narratorText" class="narrator-text">……</div>
+        <div id="narratorGate" class="narrator-gate">人脸 0 · 按钮静默 0s · 任一条件破坏即重置</div>
+        <div id="narratorAudioStatus" class="narrator-audio-status" data-phase="idle">录音状态：空闲</div>
+      </div>
+    </div>
+  </details>
+</div>
+
+<video id="video" playsinline muted style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></video>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

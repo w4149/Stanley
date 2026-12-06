@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>黄仁勋新闻 · Mac 浏览器</title>
+<link rel="stylesheet" href="/modules/pavlov.css">
+<link rel="stylesheet" href="/modules/news-room.css">
+</head>
+<body>
+
+<main class="room news-room">
+  <!-- 共用房间场景（墙/地板/陈设/Mac 外壳与木方）由 roomScene.ts 注入 -->
+  <div id="roomMount"></div>
+
+  <div class="hud hud-left news-hud">
+    <div class="eyebrow">EXTENSION MODULE · NEWS BROWSER</div>
+    <h1>黄仁勋新闻</h1>
+    <p class="cue-note">实时搜索 · 新消息直接上屏 · 3 秒切换 · 手动暂停 15 秒</p>
+    <div class="news-current">
+      <div class="news-current-kicker" id="currentKicker"></div>
+      <div class="news-current-title" id="currentTitle"></div>
+      <p class="news-current-summary" id="currentSummary"></p>
+      <a class="news-source-link" id="currentLink" href="#" target="_blank" rel="noopener noreferrer">阅读原文 ↗</a>
+    </div>
+  </div>
+
+  <div class="hud hud-right news-list-hud">
+    <div class="news-list-title">最近报道</div>
+    <div id="newsList"></div>
+  </div>
+
+  <a class="mini news-back" href="/">← 三信号接收页</a>
+</main>
+
+<template id="screenTemplate">
+            <!-- 新闻浏览器：只有这一块内容随模块变化，房间场景共用 -->
+            <div class="news-browser">
+              <div class="news-bar"><span class="news-dots">● ● ●</span><span>黄仁勋新闻 · News</span><span class="news-mode" id="newsMode">AUTO</span></div>
+              <div class="news-url" id="newsUrl"></div>
+              <div class="news-page">
+                <div class="news-kicker" id="newsKicker"></div>
+                <div class="news-title" id="newsTitle"></div>
+                <div class="news-summary" id="newsSummary"></div>
+              </div>
+              <div class="news-nav" id="newsNav"></div>
+            </div>
+</template>
+
+<script type="module" src="/modules/news-room.ts"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+Button + Face 接收页 · 使用说明
+========================================
+
+【Windows 运行方法】
+1. 把本包解压到任意文件夹（建议路径不要太深）。
+2. 双击「启动接收页.bat」，会弹出一个黑色命令行窗口——使用时不要关它。
+3. 自动打开 Chrome/Edge 并显示 http://127.0.0.1:5177/ 。
+4. 在页面右下角「信号与模块（诊断）」里点「连接」。
+   电脑与 ESP32 必须连同一个 2.4G WiFi；固件默认静态 IP 192.168.8.50。
+5. 按 G 进入游客模式：隐藏控制条与诊断面板并全屏；再按 G 或 Esc 退出。
+6. 关闭命令行窗口即停止本地服务。
+
+【包内已自带】
+- runtime/node.exe：Node.js 22 便携版，目标机器无需安装 Node。
+- web/node_modules：Vite、人脸检测依赖，目标机器无需 npm install。
+- web/public：全部录音、视频与截图资源。
+
+【常见问题】
+- 没有 Chrome/Edge：会退回系统默认浏览器；有声自动播放可能被拦截，
+  点一下页面即可解锁声音（页面也会有提示）。
+- ESP32 用回退热点 BUTTON-S3CAM 时：把 web/vite.config.ts 里 proxy.target
+  改成 ws://192.168.4.1:81，重启启动器。
+- 5177 端口被占用：关掉占用程序，或改 web/vite.config.ts 与 launcher.mjs 的 PORT。
+- 摄像头：必须用 127.0.0.1 打开（本包已固定），localhost 以外的地址浏览器不给摄像头权限。
+
+【Mac / Linux】
+包内 node.exe 仅适用于 Windows。其它系统请安装 Node.js 22+，
+在 web/ 目录执行 npm install，然后 npm run dev，浏览器打开 http://127.0.0.1:5177/ 。
+
+【完整源码包额外内容】
+voice/ 原始录音、media-originals/ 原始素材、firmware/ 固件源码、
+tools/ 验证脚本、工程说明.md。运行接收页不需要这些文件。

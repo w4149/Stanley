@@ -4,6 +4,9 @@
 # Vercel 本地链接信息
 .vercel/
 
+# WorkBuddy 项目记忆
+.workbuddy-ai/
+
 # 构建产物（Vercel 会重新构建，无需入库）
 web/dist/
 

@@ -1,5 +1,8 @@
 {
   "installCommand": "npm --prefix web ci",
   "buildCommand": "npm --prefix web run build",
-  "outputDirectory": "web/dist"
+  "outputDirectory": "web/dist",
+  "rewrites": [
+    { "source": "/news-search", "destination": "/api/news-search" }
+  ]
 }

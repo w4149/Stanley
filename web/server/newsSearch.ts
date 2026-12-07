@@ -4,7 +4,7 @@
  * 不依赖 API key，不做人工筛选；服务端短缓存避免轮询限流。
  * ?fresh=1 强制跳过缓存（页面每次打开时抓最新）；抓取失败返回 50 条离线保底。
  */
-import { SEED_NEWS } from '../modules/seedNews';
+import { SEED_NEWS } from '../modules/seedNews.js';
 
 export type LiveNewsItem = {
   title: string;

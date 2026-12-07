@@ -2,7 +2,7 @@
  * Vercel Serverless Function: GET /news-search[?fresh=1]
  * 与本地 Vite 中间件共用 web/server/newsSearch.ts 的抓取与解析逻辑。
  */
-import { getNewsPayload, QUERY } from '../web/server/newsSearch';
+import { getNewsPayload, QUERY } from '../web/server/newsSearch.js';
 
 export default async function handler(req: any, res: any): Promise<void> {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
